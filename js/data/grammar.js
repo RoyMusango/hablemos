@@ -364,7 +364,93 @@ Irréguliers (mêmes terminaisons) : tener → <b>tendr</b>é, poner → <b>pond
   };
 
   // Points de grammaire disponibles + libellés des sujets utilisés par l'IA
-  const ORDER = ['presente', 'ser_estar', 'gustar', 'articulos', 'interrogativos', 'preposiciones', 'gerundio', 'perfecto', 'indefinido', 'imperfecto', 'contraste_pasados', 'futuro', 'imperativo', 'por_para', 'registro'];
+  T.comparativos = {
+    label: 'Comparer', level: 'A2',
+    hint: 'Mot de comparaison : más, menos, tan, tanto, que, como, mejor, peor…',
+    fiche: `
+<p><b>Plus / moins</b> : <b>más</b> ou <b>menos</b> + adjectif + <b>que</b>. <i>Barcelona es <b>más</b> grande <b>que</b> Gante. El metro es <b>menos</b> caro <b>que</b> el taxi.</i></p>
+<p><b>Aussi</b> : <b>tan</b> + adjectif ou adverbe + <b>como</b>. <i>Aquí es <b>tan</b> caro <b>como</b> en Bruselas.</i><br>
+<b>Autant de</b> : <b>tanto, tanta, tantos, tantas</b> + nom + <b>como</b> (accordé avec le nom). <i>No tengo <b>tantos</b> datos <b>como</b> tú.</i> Avec un verbe : <i>Trabajo <b>tanto como</b> tú.</i></p>
+<p><b>Irréguliers</b> : bueno → <b>mejor</b>, malo → <b>peor</b>, plus âgé → <b>mayor</b>, plus jeune → <b>menor</b>. On ne dit jamais « más bueno » pour « meilleur ».</p>
+<p><b>Superlatif</b> : <b>el, la, los, las más</b> + adjectif (+ <b>de</b>). <i>Es el modelo <b>más</b> rápido <b>del</b> equipo.</i> Pour dire « très, très » : <b>-ísimo</b> (<i>carísimo, buenísima</i>).</p>
+<p>Astuce : <b>más</b> et <b>menos</b> vont avec <b>que</b> ; <b>tan</b> et <b>tanto</b> vont avec <b>como</b>.</p>`,
+    bank: [
+      { q: 'Madrid es ___ grande que Barcelona.', a: ['más'], opts: ['más', 'tan'] },
+      { q: 'Este piso es tan caro ___ el otro.', a: ['como'], opts: ['como', 'que'] },
+      { q: 'Mi hermano tiene 25 años y yo 22: él es ___ que yo.', a: ['mayor'], hint: 'Comparatif irrégulier de l’âge (plus âgé)' },
+      { q: 'Este modelo es ___ que el anterior: sus respuestas son más precisas.', a: ['mejor'], hint: 'Comparatif irrégulier de bueno' },
+      { q: 'Hoy hace ___ calor como ayer.', a: ['tanto'], opts: ['tanto', 'tan'], expl: 'Devant un nom (calor), tanto.' },
+      { q: 'No tengo ___ experiencia como tú.', a: ['tanta'], hint: 'Égalité devant un nom féminin (experiencia)' },
+      { q: 'El Barça es el equipo más fuerte ___ la liga.', a: ['de'], opts: ['de', 'que'], expl: 'Superlatif : el más… de.' },
+      { q: 'Esta paella está ___: ¡quiero más!', a: ['buenísima', 'riquísima'], hint: 'bueno ou rico avec -ísimo (paella : féminin)' },
+      { q: 'El metro es ___ rápido que el autobús.', a: ['más'], hint: 'Supériorité' },
+      { q: 'Hoy me encuentro ___ que ayer: tengo fiebre.', a: ['peor'], hint: 'Comparatif irrégulier de mal (moins bien)' },
+      { q: 'Trabajo tanto ___ mis compañeros.', a: ['como'], opts: ['como', 'que'] },
+      { q: 'Gante es ___ grande que Bruselas.', a: ['menos'], hint: 'Infériorité' },
+    ],
+    speak: ['Compara tu ciudad con Barcelona: el tamaño, los precios, el clima.', 'Compara dos modelos de lenguaje que conoces: ¿cuál es mejor y por qué?', '¿Quién es el mejor jugador de la historia del Barça? Defiende tu opinión.'],
+  };
+
+  T.pronombres = {
+    label: 'Les pronoms compléments', level: 'A2',
+    hint: 'Pronom complément : lo, la, los, las, le, les, me, te, nos, se',
+    fiche: `
+<p><b>COD</b> (on répond à « quoi ? » ou « qui ? ») : <b>lo</b> (masculin), <b>la</b> (féminin), <b>los</b>, <b>las</b>.<br>
+<i>¿El informe? <b>Lo</b> tengo aquí. ¿Las gafas? No <b>las</b> encuentro.</i></p>
+<p><b>COI</b> (« à qui ? ») : <b>le</b>, <b>les</b>. <i><b>Le</b> escribo un correo a mi tutor.</i></p>
+<p><b>Me, te, nos, os</b> servent dans les deux cas : <i><b>Te</b> llamo mañana. ¿<b>Me</b> ayudas?</i></p>
+<p><b>Place</b> : devant le verbe conjugué, comme en français. Mais le pronom se <b>colle à la fin</b> d'un infinitif, d'un gérondif ou d'un impératif affirmatif : <i>Voy a enviar<b>lo</b>. Estoy leyéndo<b>lo</b>. ¡Ayúda<b>me</b>!</i></p>
+<p><b>Deux pronoms</b> : la personne d'abord, la chose ensuite. Et <b>le</b> ou <b>les</b> devient <b>se</b> devant lo, la, los, las : <i><b>Se lo</b> doy</i> (je le lui donne), jamais « le lo ».</p>`,
+    bank: [
+      { q: '¿Tienes el informe?\nSí, ___ tengo aquí.', a: ['lo'], hint: 'Pronom COD qui remplace « el informe »' },
+      { q: '¿Has visto a Marta?\nNo, no ___ he visto hoy.', a: ['la'], hint: 'Pronom COD qui remplace « Marta »' },
+      { q: '¿Dónde están mis llaves?\nNo sé, no ___ encuentro.', a: ['las'], hint: 'Pronom COD qui remplace « mis llaves »' },
+      { q: 'Mañana ___ escribo un correo a mi tutor.', a: ['le'], hint: 'Pronom COI : « à mon encadrant »' },
+      { q: '¿Qué ___ regalas a tus padres en Navidad?', a: ['les'], hint: 'Pronom COI : « à tes parents »' },
+      { q: '¿Me ayudas con la presentación?\nClaro, ___ ayudo.', a: ['te'], hint: 'Pronom : « je t’aide »' },
+      { q: 'El código no funciona. Voy a ___ esta tarde.', a: ['revisarlo'], hint: 'revisar + pronom COD collé à la fin (el código)' },
+      { q: '¿Le das el libro a Pablo?\nSí, ___ doy mañana.', a: ['se lo'], hint: 'Deux pronoms : « à lui » + « el libro »', expl: 'Le + lo devient se lo.' },
+      { q: '¿Me envías las diapositivas?\nSí, ahora ___ envío.', a: ['te las'], hint: 'Deux pronoms : « à toi » + « las diapositivas »' },
+      { q: '¿Las facturas? ___, por favor.', a: ['fírmalas'], hint: 'firmar à l’impératif (tú) + pronom collé (las facturas)' },
+      { q: '___ lo explico a mi hermano.', a: ['se'], opts: ['se', 'le'], expl: 'Devant lo, le devient se.' },
+      { q: 'Estoy leyendo el artículo. → Estoy ___.', a: ['leyéndolo'], hint: 'leyendo + pronom COD collé (el artículo)' },
+    ],
+    speak: ['¿Qué haces con tus apuntes después de clase? Responde con lo, la, los, las.', '¿Qué les regalas a tu familia y a tus amigos en Navidad?', 'Explica cómo preparas una presentación: la escribo, la reviso, se la envío a mi tutor…'],
+  };
+
+  T.subjuntivo = {
+    label: 'Le subjonctif présent', level: 'B1',
+    hint: 'Verbe au présent du subjonctif',
+    fiche: `
+<p><b>Formation</b> : pars du <i>yo</i> du présent, enlève le -o et <b>échange la voyelle</b> : les verbes en -ar prennent un <b>e</b>, les verbes en -er et -ir prennent un <b>a</b>.</p>
+<table><tr><th></th><th>hablar</th><th>comer</th><th>tener (tengo)</th></tr>
+<tr><td>yo</td><td>hable</td><td>coma</td><td>tenga</td></tr>
+<tr><td>tú</td><td>hables</td><td>comas</td><td>tengas</td></tr>
+<tr><td>él/ella/usted</td><td>hable</td><td>coma</td><td>tenga</td></tr>
+<tr><td>nosotros</td><td>hablemos</td><td>comamos</td><td>tengamos</td></tr>
+<tr><td>vosotros</td><td>habléis</td><td>comáis</td><td>tengáis</td></tr>
+<tr><td>ellos/ustedes</td><td>hablen</td><td>coman</td><td>tengan</td></tr></table>
+<p>Irréguliers à connaître : <b>ser</b> → sea, <b>estar</b> → esté, <b>ir</b> → vaya, <b>haber</b> → haya, <b>saber</b> → sepa, <b>dar</b> → dé.</p>
+<p><b>Quand ?</b> Après un souhait ou une demande adressés à quelqu'un d'autre (<i>quiero que, espero que, ojalá</i>), une émotion (<i>me alegra que</i>), un doute (<i>no creo que</i>), un but (<i>para que</i>), et <b>cuando</b> + futur : <i>Cuando <b>llegue</b>, te llamo.</i></p>
+<p>Astuce : même sujet → infinitif (<i>Quiero ir</i>) ; deux sujets différents → que + subjonctif (<i>Quiero que <b>vengas</b></i>). Comme en français.</p>`,
+    bank: [
+      { q: 'Quiero que tú (venir) ___ a la reunión.', a: ['vengas'] },
+      { q: 'Espero que el modelo (funcionar) ___ mañana.', a: ['funcione'] },
+      { q: 'Ojalá (ganar) ___ el Barça esta noche.', a: ['gane'] },
+      { q: 'Cuando (llegar, yo) ___ a Barcelona, te llamo.', a: ['llegue'] },
+      { q: 'Te lo explico para que lo (entender, tú) ___.', a: ['entiendas'] },
+      { q: 'Mi tutor quiere que (ser, yo) ___ más concreto.', a: ['sea'] },
+      { q: 'Me alegra que (estar, vosotros) ___ aquí.', a: ['estéis'] },
+      { q: 'No creo que (haber) ___ un error en los datos.', a: ['haya'] },
+      { q: 'Es importante que (saber, tú) ___ explicar tu método.', a: ['sepas'] },
+      { q: 'Quiero ___ a la playa este fin de semana.', a: ['ir'], opts: ['ir', 'vaya'], expl: 'Un seul sujet (yo) : infinitif.' },
+      { q: 'Quiero que mis padres ___ a verme.', a: ['vengan'], opts: ['vienen', 'vengan'], expl: 'Deux sujets différents : que + subjonctif.' },
+      { q: 'Cuando (tener, yo) ___ tiempo, leeré tu artículo.', a: ['tenga'] },
+    ],
+    speak: ['¿Qué esperas de tu Erasmus? Usa « espero que… » tres veces.', 'Da tres consejos a un nuevo estudiante Erasmus: « te recomiendo que… ».', 'Ojalá… : di tres deseos para este año.'],
+  };
+
+  const ORDER = ['presente', 'ser_estar', 'gustar', 'articulos', 'interrogativos', 'preposiciones', 'comparativos', 'gerundio', 'perfecto', 'pronombres', 'indefinido', 'imperfecto', 'contraste_pasados', 'futuro', 'imperativo', 'por_para', 'subjuntivo', 'registro'];
   const EXTRA_TOPICS = { vocabulario: 'Vocabulaire', pronunciacion: 'Prononciation', otro: 'Autre' };
 
   global.GRAMMAR = { TOPICS: T, ORDER, EXTRA_TOPICS };

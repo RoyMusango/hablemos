@@ -917,6 +917,71 @@ tener sueño | avoir sommeil
 tener razón | avoir raison
 echar de menos | manquer (qqn me manque) | extrañar
 ` },
+    tramites: { label: 'Démarches Erasmus', course: false, prio: 2, words: `
+el empadronamiento | l'inscription à la commune | empadronarse (s'inscrire)
+el NIE | le numéro d'identité d'étranger | el número de identidad de extranjero
+la cita previa | le rendez-vous administratif | la cita
+el formulario | le formulaire | el impreso; la solicitud
+rellenar | remplir (un formulaire) | cumplimentar
+la fotocopia | la photocopie | la copia
+el DNI | la carte d'identité (espagnole) | el documento de identidad
+el contrato de alquiler | le bail | el contrato del piso
+la fianza | la caution | el depósito
+el casero | le propriétaire (bailleur) | el propietario; la casera
+abrir una cuenta | ouvrir un compte | darse de alta en el banco
+la tarjeta sanitaria | la carte de santé | la tarjeta sanitaria europea
+el seguro médico | l'assurance maladie | el seguro de salud
+el abono de transporte | l'abonnement de transport | la tarjeta de transporte
+la ventanilla | le guichet | el mostrador
+hacer cola | faire la file | esperar turno
+¿Qué documentos necesito? | De quels documents ai-je besoin ? | ¿Qué papeles hacen falta?
+el certificado | le certificat, l'attestation | el justificante
+el sello | le cachet, le tampon
+la solicitud | la demande (officielle) | la petición
+` },
+    correo: { label: 'Courriels formels', course: false, prio: 2, words: `
+Estimado profesor: | Monsieur le professeur, | Estimada profesora:
+Le adjunto... | Je vous envoie ci-joint... | Adjunto le envío...
+En relación con... | Au sujet de... | Con respecto a...
+Quedo a la espera de su respuesta | Dans l'attente de votre réponse | Quedo atento a su respuesta
+Un cordial saludo | Cordialement | Saludos cordiales; Atentamente
+Disculpe las molestias | Excusez le dérangement | Perdone las molestias
+¿Sería posible...? | Serait-il possible de... ? | ¿Podría...?
+Le confirmo que... | Je vous confirme que...
+Como le comenté... | Comme je vous l'ai dit... | Como hablamos
+Gracias de antemano | Merci d'avance | Muchas gracias por adelantado
+No dude en contactarme | N'hésitez pas à me contacter | Quedo a su disposición
+aplazar | reporter | posponer
+el archivo adjunto | la pièce jointe | el adjunto
+reenviar | transférer (un courriel)
+con copia a | en copie à | en copia
+el asunto | l'objet (d'un courriel) | el tema
+Le escribo en relación con... | Je vous écris au sujet de... | Me dirijo a usted para...
+Le ruego que... | Je vous prie de... | Le pido que...
+la versión final | la version finale | la versión definitiva
+` },
+    tecnologia: { label: 'Informatique & outils', course: false, prio: 2, words: `
+el ordenador | l'ordinateur | el equipo
+el portátil | l'ordinateur portable | el ordenador portátil
+el móvil | le téléphone portable | el teléfono; el celular (Amérique)
+la contraseña | le mot de passe | la clave
+el usuario | l'identifiant, l'utilisateur | el nombre de usuario
+iniciar sesión | se connecter | entrar; acceder
+cerrar sesión | se déconnecter | salir
+descargar | télécharger | bajar
+subir | mettre en ligne, téléverser | cargar
+guardar | enregistrer | grabar
+borrar | effacer, supprimer | eliminar
+el archivo | le fichier | el fichero
+la carpeta | le dossier
+la pantalla | l'écran
+el teclado | le clavier
+el ratón | la souris
+el enchufe | la prise | la toma de corriente
+el cargador | le chargeur
+actualizar | mettre à jour | la actualización
+no funciona | ça ne marche pas | no va; está roto
+` },
   };
 
   const THEMES = {};

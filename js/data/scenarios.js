@@ -51,6 +51,10 @@
       targets: ['interrogativos', 'registro', 'futuro'], themes: ['decision', 'soutenu'], opener: 'Gracias por venir. Tenemos un problema: queremos abrir un almacén nuevo y dudamos entre Zaragoza, Valencia y Tarragona. ¿Por dónde empezaría usted?' },
 
     // --- Barça ---
+    { id: 'tramites', cat: 'Erasmus & TFE', title: 'Démarches à la mairie (empadronamiento)',
+      role: 'Eres un funcionario del ayuntamiento de Barcelona, en la ventanilla de empadronamiento. Eres correcto pero algo seco y vas rápido. Pides los documentos (pasaporte o DNI, contrato de alquiler, cita previa), haces preguntas (dirección, fecha de llegada) y explicas qué falta y qué tiene que hacer después. Usas usted.',
+      goal: 'Expliquer ce que tu veux faire, comprendre quels documents il faut, et faire répéter si tu ne comprends pas.',
+      targets: ['interrogativos', 'presente', 'imperativo'], themes: ['tramites', 'supervivencia'], opener: 'Buenos días. ¿Tiene cita previa? Dígame.' },
     { id: 'bar_partido', cat: 'Barça', title: 'Au bar pendant un match du Barça',
       role: 'Eres Jordi, un culé de unos 40 años en un bar de Gràcia viendo un partido del Barça en directo. El estudiante está a tu lado en la barra. Comentas el partido en directo (inventa las jugadas, es ficción), reaccionas con emoción, preguntas al estudiante su opinión. No afirmes datos reales actuales (resultados, fichajes) como si fueran ciertos.',
       goal: 'Commenter le match en direct (estar + gérondif), donner ton avis, réagir avec des expressions de supporter.',
@@ -99,6 +103,10 @@
       targets: ['imperativo', 'articulos'], themes: ['compra'], opener: 'Oye, siempre hablas de la comida de tu país. ¡Enséñame a cocinar algo! ¿Qué necesito?' },
 
     // --- Raconter & discuter ---
+    { id: 'medico', cat: 'Vie quotidienne', title: 'Chez le médecin',
+      role: 'Eres la doctora Sánchez, médica de un centro de salud en Barcelona. El paciente es un estudiante Erasmus que se encuentra mal. Le preguntas qué le pasa, desde cuándo, si tiene fiebre, si es alérgico a algo y si toma algún medicamento. Le das consejos claros y una receta. Hablas con calma y usas usted.',
+      goal: 'Expliquer ce qui ne va pas (me duele…, tengo fiebre…), depuis quand, et comprendre le traitement.',
+      targets: ['gustar', 'perfecto', 'imperativo'], themes: ['cuerpo', 'supervivencia'], opener: 'Buenas tardes. Siéntese, por favor. ¿Qué le pasa?' },
     { id: 'finde', cat: 'Raconter & discuter', title: 'Raconte ton week-end',
       role: 'Eres un compañero de clase español. Es lunes. Preguntas al estudiante qué hizo el fin de semana y le haces preguntas de seguimiento (con quién, dónde, qué tal). Cuentas también tu fin de semana brevemente.',
       goal: 'Raconter ton week-end au passé (indefinido) et poser des questions à ton tour.',
@@ -123,6 +131,10 @@
       role: 'Juegas a "adivina mi objeto". Primero piensas en un objeto o animal y lo describes con pistas sencillas (color, tamaño, dónde está, para qué sirve). El estudiante hace preguntas y adivina. Después, el estudiante describe uno y tú adivinas. Esto entrena la circunlocución.',
       goal: 'Décrire sans dire le mot (c’est une chose qui sert à… / es un sitio donde…). Excellent pour apprendre à contourner un mot oublié.',
       targets: ['ser_estar', 'preposiciones', 'articulos'], themes: ['supervivencia', 'adjetivos', 'casa'], opener: '¡Vamos a jugar! Yo pienso en un objeto: es pequeño, normalmente está en la cocina y sirve para cortar. ¿Qué es?' },
+    { id: 'comparar_ciudades', cat: 'Raconter & discuter', title: 'Bruxelles ou Barcelone ?',
+      role: 'Eres Lucía, una estudiante de Barcelona que quiere hacer un Erasmus en Bélgica. Le preguntas al estudiante cómo es la vida en Bélgica comparada con Barcelona: precios, clima, comida, gente, transporte, fiesta. Comparas con tu ciudad y das tu opinión. Al final le pides consejos (« ¿qué me recomiendas? »).',
+      goal: 'Comparer les deux villes avec más… que, tan… como, mejor, peor, puis donner des conseils avec « te recomiendo que… ».',
+      targets: ['comparativos', 'ser_estar', 'subjuntivo'], themes: ['ciudad', 'adjetivos'], opener: '¡Hola! Estoy pensando en irme de Erasmus a Bélgica. ¿Es muy diferente de Barcelona?' },
     { id: 'libre', free: true, cat: 'Raconter & discuter', title: 'Conversation libre',
       role: 'Eres Lucía, una amiga española de Barcelona, simpática y curiosa. Hablas de cualquier tema con el estudiante (su vida, el Barça, sus estudios, sus planes, la actualidad sin dar datos inventados como reales). Adapta los temas a sus intereses.',
       goal: 'Parler de tout et de rien. Si tu veux, propose un sujet.',

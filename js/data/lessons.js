@@ -49,7 +49,7 @@ window.LESSONS = {
       { t: 'conj', rows: [['masculin', '*el* banco · *un* banco'], ['féminin', '*la* casa · *una* casa'], ['masc. pluriel', '*los* bancos · *unos* bancos'], ['fém. pluriel', '*las* casas · *unas* casas']], sayLeft: false, fr: 'Quatre articles définis, quatre indéfinis.' },
       { t: 'ex', h: 'Les pièges', ex: [['*el* problema, *el* día, *el* idioma', 'masculins en -a'], ['*la* mano, *la* foto, *la* moto', 'féminins en -o'], ['*la* leche, *el* coche, *el* color', 'genre différent du français']], fr: 'La plupart des mots en -o sont masculins et en -a féminins. Retiens ces exceptions, elles reviennent souvent.' },
       { t: 'quiz', q: '___ problema es complicado.', hint: 'Article défini', opts: ['El', 'La'], a: 'El', expl: 'Problema est masculin malgré son -a.', fr: 'À toi.' },
-      { t: 'tip', tip: 'Les mots en <b>-ción</b> et <b>-dad</b> sont féminins : la decisión, la universidad, la ciudad.', ex: [['*La* universidad es muy grande.'], ['*Las* casas son bonit*as*.']], fr: 'Et l’adjectif s’accorde en genre et en nombre.' },
+      { t: 'tip', tip: 'Les mots en <b>-ción</b> et <b>-dad</b> sont féminins : la decisión, la universidad, la ciudad.', ex: [['*La* universidad es muy grande.'], ['*Las* casas son *bonitas*.']], fr: 'Et l’adjectif s’accorde en genre et en nombre.' },
       { t: 'quiz', q: 'Los chicos son muy ___.', hint: 'Accord de l’adjectif (simpático)', opts: ['simpáticos', 'simpáticas', 'simpático'], a: 'simpáticos', fr: 'Dernière question.' },
     ],
   },
@@ -187,6 +187,44 @@ window.LESSONS = {
       { t: 'quiz', q: 'Los resultados son buenos; ___, el sistema es lento.', hint: 'Équivalent soutenu de « pero »', opts: ['sin embargo', 'por lo tanto', 'dado que'], a: 'sin embargo', fr: 'À toi.' },
       { t: 'ex', h: 'Des verbes précis', ex: [['*Llevamos a cabo* un estudio.', 'au lieu de hicimos'], ['El tutor *señaló* un problema.', 'au lieu de dijo'], ['El modelo *proporciona* respuestas fiables.', 'au lieu de da']], fr: 'Troisième levier : des verbes plus précis que hacer, decir et dar.' },
       { t: 'quiz', q: 'Este capítulo ___ los resultados del experimento.', hint: 'Verbe soutenu pour « montrer, présenter »', opts: ['presenta', 'hace', 'dice'], a: 'presenta', fr: 'Dernière question.' },
+    ],
+  },
+
+  comparativos: {
+    yt: 'comparativos español más que tan como',
+    scenes: [
+      { t: 'title', h: 'Comparer', sub: 'más… que, tan… como', fr: 'Villes, prix, équipes, modèles : on compare tout le temps. Trois structures suffisent.' },
+      { t: 'ex', h: 'Plus, moins, aussi', ex: [['Barcelona es *más* grande *que* Gante.', 'plus… que'], ['El metro es *menos* caro *que* el taxi.', 'moins… que'], ['Aquí es *tan* caro *como* en Bruselas.', 'aussi… que']], fr: 'Más et menos vont avec que ; tan va avec como.' },
+      { t: 'quiz', q: 'Este piso es tan luminoso ___ el otro.', hint: 'Égalité avec tan', opts: ['como', 'que'], a: 'como', expl: 'Tan… como : aussi… que.', fr: 'À toi.' },
+      { t: 'vs', a: { h: 'TAN', sub: 'devant un adjectif ou un adverbe', ex: [['Es *tan* rápido *como* tú.', 'Il est aussi rapide que toi.']] }, b: { h: 'TANTO', sub: 'devant un nom, accordé', ex: [['No tengo *tantos* datos *como* tú.', 'Je n’ai pas autant de données que toi.']] }, fr: 'Tanto s’accorde avec le nom qui suit : tanto, tanta, tantos, tantas.' },
+      { t: 'tip', tip: '<b>Bueno</b> devient <b>mejor</b>, <b>malo</b> devient <b>peor</b>. On ne dit jamais « más bueno » pour « meilleur ».', ex: [['Este modelo es *mejor* que el anterior.', 'meilleur que'], ['Hoy me encuentro *peor* que ayer.', 'moins bien que']], fr: 'Comme en français, meilleur et pire sont irréguliers.' },
+      { t: 'quiz', q: 'Para mí, Messi es ___ jugador de la historia.', hint: 'Superlatif de bueno', opts: ['el mejor', 'el más bueno', 'mejor'], a: 'el mejor', expl: 'Le superlatif de bueno est el mejor.', fr: 'Dernière question, pour les débats au bar.' },
+    ],
+  },
+
+  pronombres: {
+    yt: 'pronombres complemento directo indirecto español lo la le se lo',
+    scenes: [
+      { t: 'title', h: 'Lo, la, le', sub: 'Les pronoms compléments', fr: 'Pour ne pas répéter un nom, l’espagnol utilise de petits pronoms, très proches du français.' },
+      { t: 'move', from: 'Tengo *el informe*.', to: '*Lo* tengo.', note: 'Le pronom se place devant le verbe conjugué, comme en français.', fr: 'El informe devient lo.' },
+      { t: 'vs', a: { h: 'LO, LA, LOS, LAS', sub: 'quoi ? qui ? (COD)', ex: [['¿La tesis? *La* escribo cada día.', 'La thèse ? Je l’écris chaque jour.']] }, b: { h: 'LE, LES', sub: 'à qui ? (COI)', ex: [['*Le* escribo a mi tutor.', 'J’écris à mon encadrant.']] }, fr: 'Lo et la remplacent la chose ; le et les remplacent la personne qui reçoit.' },
+      { t: 'quiz', q: '¿Las gafas? No ___ encuentro.', hint: 'Pronom COD : las gafas', opts: ['las', 'les', 'la'], a: 'las', expl: 'Las gafas : féminin pluriel, donc las.', fr: 'À toi.' },
+      { t: 'tip', tip: 'Avec un <b>infinitif</b>, un <b>gérondif</b> ou un <b>impératif</b>, le pronom se colle à la fin du verbe.', ex: [['Voy a *enviarlo*.', 'Je vais l’envoyer.'], ['*¡Ayúdame!*', 'Aide-moi !']], fr: 'Écoute : le pronom fait corps avec le verbe.' },
+      { t: 'move', from: '*Le* doy *el libro*.', to: '*Se lo* doy.', note: 'Le devant lo devient se : jamais « le lo ».', fr: 'Deux pronoms : la personne d’abord, puis la chose.' },
+      { t: 'quiz', q: '¿Le das el móvil a tu hermano? Sí, ___ doy.', hint: 'Deux pronoms : à lui + el móvil', opts: ['se lo', 'le lo', 'lo le'], a: 'se lo', expl: 'Le + lo devient se lo.', fr: 'Dernière question.' },
+    ],
+  },
+
+  subjuntivo: {
+    yt: 'presente de subjuntivo español explicación',
+    scenes: [
+      { t: 'title', h: 'Le subjonctif présent', sub: 'Quiero que vengas', fr: 'Le subjonctif exprime ce qui n’est pas encore réel : un souhait, une demande, un but.' },
+      { t: 'conj', verb: 'habl|ar', vfr: 'parler', rows: [['yo', 'habl|e', 'que je parle'], ['tú', 'habl|es', 'que tu parles'], ['él / ella', 'habl|e', 'qu’il, elle parle'], ['nosotros', 'habl|emos', 'que nous parlions'], ['ellos', 'habl|en', 'qu’ils parlent']], fr: 'Les verbes en -ar prennent un e, comme s’ils échangeaient leur voyelle avec les verbes en -er.' },
+      { t: 'conj', verb: 'ten|er', vfr: 'avoir', rows: [['yo', 'teng|a', 'que j’aie'], ['tú', 'teng|as', 'que tu aies'], ['él / ella', 'teng|a', 'qu’il, elle ait'], ['nosotros', 'teng|amos', 'que nous ayons'], ['ellos', 'teng|an', 'qu’ils aient']], fr: 'On part du yo du présent : tengo donne tenga. Les verbes en -er et -ir prennent un a.' },
+      { t: 'quiz', q: 'Espero que mi tutor ___ mi correo.', hint: 'leer, subjonctif (él)', opts: ['lea', 'lee', 'leerá'], a: 'lea', expl: 'Espero que + subjonctif : lea.', fr: 'À toi.' },
+      { t: 'vs', a: { h: 'UN SEUL SUJET', sub: 'infinitif', ex: [['*Quiero ir* a Barcelona.', 'Je veux aller à Barcelone.']] }, b: { h: 'DEUX SUJETS', sub: 'que + subjonctif', ex: [['Quiero que *vengas* conmigo.', 'Je veux que tu viennes avec moi.']] }, fr: 'Comme en français : je veux partir, mais je veux que tu partes.' },
+      { t: 'tip', tip: 'Piège pour les francophones : <b>cuando</b> + futur prend le subjonctif, jamais le futur.', ex: [['Cuando *llegue*, te llamo.', 'Quand j’arriverai, je t’appelle.']], fr: 'En français on dit « quand j’arriverai ». En espagnol : cuando llegue.' },
+      { t: 'quiz', q: 'Cuando ___ el TFE, haré un viaje.', hint: 'terminar, subjonctif (yo)', opts: ['termine', 'terminaré', 'termino'], a: 'termine', expl: 'Cuando + futur : subjonctif.', fr: 'Dernière question.' },
     ],
   },
 };
