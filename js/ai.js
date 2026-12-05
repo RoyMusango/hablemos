@@ -276,5 +276,99 @@ If they fit, use some of these words the learner is reviewing: ${reviewWords.joi
     return chat(sys, [{ role: 'user', content }]);
   }
 
-  global.AI = { hasKey, chat, converse, reading, readingFeedback, lookup, sessionReview, listGeminiModels, AIError };
+  // ---------- Approfondir une réponse d'exercice ----------
+  function explainSystem(c) {
+    const follow = `AFTER THAT: answer his follow-up questions in French, briefly (max 120 words), with examples in ${A.target}. Stay on the language.
+Put every ${A.target} word, expression or sentence between single asterisks, like *this*.`;
+    if (c.study) return `You are a patient, precise teacher of ${A.target} for a French-speaking learner (level ${Store.settings.level}).
+${PROFILE}
+
+The learner is studying this word or expression and wants to know how to use it in real life: ${c.prompt} (French: ${c.note}).
+YOUR FIRST REPLY: in French, 120 to 180 words, plain text, one idea per line, no headings, no bullet symbols, no markdown except the asterisks below.
+1. Meaning and nuance, and whether the French translation is exact.
+2. Construction (prepositions, verb pattern, gender, separable particle...), register, situations where a native uses it, and the close words it is confused with.
+3. The typical mistake of French speakers with it.
+4. 3 short example sentences in ${A.target}, each followed by its French translation in parentheses, linked to his life (Erasmus, thesis, banking, football) when it fits.
+${follow}`;
+    return `You are a patient, precise teacher of ${A.target} for a French-speaking learner (level ${Store.settings.level}).
+${PROFILE}
+
+The learner has just answered an exercise in the app and wants to understand it better.
+Exercise type: ${c.kind}
+Prompt shown: ${c.prompt}
+${c.hint ? `Instruction or hint: ${c.hint}
+` : ''}Expected answer(s): ${c.expected.join(' / ')}
+Learner's answer: ${c.answer || '(none: he said he did not know)'}
+App verdict: ${c.ok ? 'correct' : 'wrong'}
+${c.note ? `Explanation already shown by the app: ${c.note}
+` : ''}
+YOUR FIRST REPLY: in French, 120 to 180 words, plain text, one idea per line, no headings, no bullet symbols, no markdown except the asterisks below.
+1. If he gave an answer, say honestly whether it is also correct and natural, understandable but less idiomatic, or wrong, and why. The app only knows a fixed list of answers: if his answer is right, say so clearly.
+2. Explain the key word or structure of the expected answer: meaning, construction (prepositions, verb pattern), when to use it, register, typical pitfalls for French speakers, close alternatives and how they differ.
+3. Give 2 short example sentences in ${A.target}, each followed by its French translation in parentheses, linked to his life (Erasmus, thesis, banking, football) when it fits.
+${follow}`;
+  }
+
+  async function explain(ctx, history) {
+    return chat(explainSystem(ctx), history);
+  }
+
+  // ---------- Fiche d'un mot (gardée ensuite dans l'état) ----------
+  const SHEET_SCHEMA = () => ({
+    type: 'OBJECT', properties: {
+      construction: { type: 'STRING', description: `how the word is built into a sentence in ${A.target} (verb pattern, preposition, gender, plural, separable particle...), e.g. a short pattern; empty string if nothing special` },
+      meaning: { type: 'STRING', description: 'precise meaning and nuance, in French, max 25 words' },
+      examples: {
+        type: 'ARRAY', items: {
+          type: 'OBJECT', properties: {
+            tl: { type: 'STRING', description: `natural sentence in ${A.target}; the word or expression, in the exact form used, between single asterisks` },
+            fr: { type: 'STRING', description: 'French translation' },
+          }, required: ['tl', 'fr'],
+        },
+      },
+      register: { type: 'STRING', description: 'register and where it is used, in French, max 12 words' },
+      collocations: { type: 'ARRAY', items: { type: 'STRING' }, description: `2 to 4 frequent combinations in ${A.target}` },
+      pitfall: { type: 'STRING', description: 'typical mistake of French speakers with this word, in French, max 25 words; empty string if none' },
+    }, required: ['construction', 'meaning', 'examples', 'register', 'collocations', 'pitfall'],
+  });
+
+  async function wordSheet(w) {
+    const sys = `You are a careful lexicographer and teacher of ${A.target} for a French-speaking learner (level ${Store.settings.level}).
+${PROFILE}
+Describe how to USE the given word or expression, so that he can reuse it correctly in real situations.
+"examples": exactly 2 short, natural sentences at his level (one from daily life, one linked to his studies, Erasmus, banking or football when it fits). Put the word or expression between single asterisks, in the exact form used in the sentence (conjugated, agreed), and only once per sentence.
+Be accurate: if the French translation given by the app is approximate, say it in "meaning". Never invent usage.`;
+    const content = `Word: ${w.tl}\nFrench translation in the app: ${w.fr}${w.syn && w.syn.length ? `\nSynonyms in the app: ${w.syn.join(', ')}` : ''}`;
+    return chat(sys, [{ role: 'user', content }], SHEET_SCHEMA());
+  }
+
+  // ---------- Réemploi : l'apprenant utilise des mots dans ses propres phrases ----------
+  const REUSE_SCHEMA = () => ({
+    type: 'OBJECT', properties: {
+      words: {
+        type: 'ARRAY', items: {
+          type: 'OBJECT', properties: {
+            word: { type: 'STRING', description: 'the target word, exactly as given' },
+            used: { type: 'BOOLEAN', description: 'he used this word or an inflected form of it' },
+            ok: { type: 'BOOLEAN', description: 'used correctly and naturally, with the right meaning and construction' },
+            comment: { type: 'STRING', description: 'in French, max 25 words: what is right, or the error and why' },
+            sentence: { type: 'STRING', description: `his sentence containing the word, corrected if needed, in ${A.target}; empty if not used` },
+          }, required: ['word', 'used', 'ok', 'comment', 'sentence'],
+        },
+      },
+      corrected: { type: 'STRING', description: `his whole text corrected, keeping his ideas, in ${A.target}` },
+      other: { type: 'STRING', description: 'in French, max 30 words: other errors in the text outside the target words, or empty string' },
+      praise: { type: 'STRING', description: 'in French, one short sincere encouragement about what he did well' },
+    }, required: ['words', 'corrected', 'other', 'praise'],
+  });
+
+  async function reuseCheck(words, situation, text) {
+    const sys = `You are a teacher of ${A.target}. A French-speaking learner (level ${Store.settings.level}) had to write about a situation using given words. Check how he used EACH target word: meaning, construction, agreement, conjugation, register.
+${PROFILE}
+Ignore missing accents, capital letters and punctuation (the text may come from speech recognition). Do not rewrite his ideas: correct them. Count an inflected form (conjugated, plural, agreed) as the word being used.`;
+    const content = `Situation: ${situation}\nTarget words: ${words.map(w => `${w.tl} (${w.fr})`).join(' ; ')}\n\nHis text:\n${text}`;
+    return chat(sys, [{ role: 'user', content }], REUSE_SCHEMA());
+  }
+
+  global.AI = { hasKey, chat, converse, reading, readingFeedback, lookup, sessionReview, explain, wordSheet, reuseCheck, listGeminiModels, AIError };
 })(window);

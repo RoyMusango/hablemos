@@ -19,6 +19,8 @@
     topics: {},   // id -> { n, ok, score, last }
     cards: {},    // id -> { box, due, lapses }
     custom: [],   // cartes ajoutées (erreurs, mots de conversation)
+    wordInfo: {}, // id du mot -> fiche complétée par l'IA { construction, meaning, examples, register, collocations, pitfall, ts }
+    mine: {},     // id du mot -> { list: [{ s, fr?, ok, d }], ts } : les phrases écrites par l'apprenant avec ce mot
     days: {},     // 'YYYY-MM-DD' -> { min: {vocab, gram, conv}, speakSec, requests, cards, exercises, msgs }
     errors: [],   // corrections reçues
     weakSelf: [], // points faibles déclarés
@@ -186,6 +188,15 @@
     return true;
   }
 
+  // Phrase personnelle avec un mot (réemploi) : les 4 plus récentes sont gardées
+  function addMine(id, entry) {
+    const m = state.mine[id] || { list: [] };
+    m.list = [entry, ...m.list.filter(x => x.s !== entry.s)].slice(0, 4);
+    m.ts = Date.now();
+    state.mine[id] = m; save();
+  }
+  function setWordInfo(id, info) { state.wordInfo[id] = { ...info, ts: Date.now() }; save(); }
+
   function touchPrefs() { state.prefsTs = Date.now(); save(); }
   function replaceState(s) { state = s; localStorage.setItem(KEY, JSON.stringify(state)); }
 
@@ -233,12 +244,16 @@
     out.custom = out.custom.filter(c => isObj(c) && typeof c.id === 'string' && typeof c.tl === 'string' && typeof c.fr === 'string')
       .map(c => ({ ...c, theme: typeof c.theme === 'string' ? c.theme : 'conversation', syn: Array.isArray(c.syn) ? c.syn.filter(x => typeof x === 'string') : [] }));
     out.errors = out.errors.filter(isObj);
+    // Fiches et phrases personnelles : seulement des objets bien formés
+    out.wordInfo = Object.fromEntries(Object.entries(out.wordInfo).filter(([, v]) => isObj(v)));
+    out.mine = Object.fromEntries(Object.entries(out.mine).filter(([, v]) => isObj(v) && Array.isArray(v.list))
+      .map(([k, v]) => [k, { ...v, list: v.list.filter(x => isObj(x) && typeof x.s === 'string') }]));
     localStorage.setItem(KEY, JSON.stringify(out)); load();
   }
 
   load();
   global.Store = {
     get state() { return state; }, get settings() { return state.settings; },
-    save, sync, statusObj, dayAgg, touchPrefs, setSharedKey, replaceState, KEY, SHARED_PREFS, today, day, conjTense, recordConj, troubleVerbs, themeStats, totalMin, topic, recordTopic, weakest, card, gradeCard, addCustom, exportData, importData, INTERVALS,
+    save, sync, statusObj, dayAgg, touchPrefs, setSharedKey, replaceState, KEY, SHARED_PREFS, today, day, conjTense, recordConj, troubleVerbs, themeStats, totalMin, topic, recordTopic, weakest, card, gradeCard, addCustom, addMine, setWordInfo, exportData, importData, INTERVALS,
   };
 })(window);

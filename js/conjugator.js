@@ -285,8 +285,20 @@
     };
   }
 
+  // Règle de chaque temps : forme et emploi, affichée dans l'aide et après une réponse
+  const RULES = {
+    presente: 'Radical + -o, -as / -es, -a / -e, -amos / -emos / -imos, -áis / -éis / -ís, -an / -en. Diphtongues (e → ie, o → ue) sauf avec nosotros et vosotros : quiero, queremos. Irréguliers en yo : tengo, hago, salgo, conozco.',
+    indefinido: 'Action ponctuelle et terminée, à un moment passé daté (ayer, el año pasado). -ar : -é, -aste, -ó, -amos, -asteis, -aron ; -er / -ir : -í, -iste, -ió, -imos, -isteis, -ieron. Irréguliers : fui, tuve, hice, estuve, pude.',
+    imperfecto: 'Habitude passée, description, décor, action en cours dans le passé. -ar : -aba, -abas, -aba, -ábamos, -abais, -aban ; -er / -ir : -ía, -ías, -ía, -íamos, -íais, -ían. Seuls irréguliers : ser (era), ir (iba), ver (veía).',
+    perfecto: 'Passé lié au présent (hoy, esta semana, ya, todavía no, alguna vez) : haber au présent (he, has, ha, hemos, habéis, han) + participe en -ado / -ido. Participes irréguliers : hecho, dicho, visto, escrito, puesto, vuelto.',
+    futuro: 'Infinitif complet + -é, -ás, -á, -emos, -éis, -án : hablaré, comeré. Radicaux irréguliers : tendré, haré, diré, podré, saldré, vendré.',
+    ir_a: 'Projet proche ou intention : ir au présent (voy, vas, va, vamos, vais, van) + a + infinitif : voy a estudiar.',
+    gerundio: 'Action en cours : estar au présent + gérondif en -ando (-ar) ou -iendo (-er, -ir) : estoy trabajando. Irréguliers : leyendo, durmiendo, diciendo.',
+    imperativo: 'Impératif tú affirmatif = présent de él (habla, come, cierra). Irréguliers courts : pon, haz, ven, di, sal, ten, ve, sé. Le pronom se colle au verbe : dímelo.',
+  };
+
   global.Conj = {
     VERBS, BY_INF, PERSONS, PERSONS_SHORT, TENSES, conjugate, table, participio, gerundio, imperativoTu, presente, indefinido, imperfecto, futuro,
-    TRAIN, NAMES, TOPIC, PRIORITY, CONTEXT_TOPIC: 'contraste_pasados', makeItem, genItem, wrongTense, itemTable, verbView,
+    TRAIN, NAMES, TOPIC, PRIORITY, CONTEXT_TOPIC: 'contraste_pasados', RULES, makeItem, genItem, wrongTense, itemTable, verbView,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -243,6 +243,8 @@
     updateChip();
   }
   window.addEventListener('hashchange', go);
+  // Une fenêtre ouverte (fiche, IA, bouée) se ferme quand on change de page, par exemple avec le bouton retour
+  window.addEventListener('hashchange', () => { const m = document.getElementById('modal'); if (m) m.classList.add('hidden'); });
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) Speech.speak(b.dataset.say); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-rate]'); if (b) setSpeed(+b.dataset.rate); });
@@ -663,13 +665,14 @@
     return [...due.slice(0, 50), ...mixed.slice(0, newLeft)];
   }
 
-  const vocabTabs = active => `<div class="tabs">${[['', T.review], ['synonyms', T.synonyms], ['games', T.games || 'Jeux'], ['themes', T.themes]].map(([k, lbl]) => `<a class="${k === active ? 'active' : ''}" href="#words${k ? '/' + k : ''}">${esc(lbl)}</a>`).join('')}</div>`;
+  const vocabTabs = active => `<div class="tabs">${[['', T.review], ['context', T.context || 'En contexte'], ['synonyms', T.synonyms], ['games', T.games || 'Jeux'], ['themes', T.themes]].map(([k, lbl]) => `<a class="${k === active ? 'active' : ''}" href="#words${k ? '/' + k : ''}">${esc(lbl)}</a>`).join('')}</div>`;
 
   routes.words = (tab, sub) => {
     area = 'vocab';
     if (tab === 'themes' || tab === 'temas') return vocabThemes();
     if (tab === 'synonyms' || tab === 'sinonimos') return synonymTrainer();
     if (tab === 'games') return vocabGames(sub);
+    if (tab === 'context') return contextTrainer(sub);
     let queue = buildVocabQueue();
     const total = queue.length;
     const retry = new Set(), firstTry = {};
@@ -684,7 +687,7 @@
       cur = queue.shift(); answered = false;
       if (!cur) {
         if (total) Sfx.play('done');
-        box.innerHTML = `<div class="done-box"><span class="eyebrow">Terminé</span><h2>Révisions du jour bouclées</h2><p class="muted" style="margin-top:12px">Tu peux entraîner les <a class="link" href="#words/synonyms">synonymes</a>, activer d’autres <a class="link" href="#words/themes">thèmes</a> ou passer aux <a class="link" href="#verbs">verbes</a>.</p></div>`;
+        box.innerHTML = `<div class="done-box"><span class="eyebrow">Terminé</span><h2>Révisions du jour bouclées</h2><p class="muted" style="margin-top:12px">Pour que ces mots te viennent quand tu parles, replace-les maintenant dans des phrases, puis utilise-les dans les tiennes.</p><div class="row" style="justify-content:center"><a class="btn" href="#words/context">Mots en contexte ${icon('arrow')}</a><a class="btn quiet" href="#words/context/reuse">À toi de les utiliser</a></div><p class="muted small" style="margin-top:14px">Ou passe aux <a class="link" href="#verbs">verbes</a>, aux <a class="link" href="#words/synonyms">synonymes</a> ou à d’autres <a class="link" href="#words/themes">thèmes</a>.</p></div>`;
         return;
       }
       const isNew = !Store.card(cur.id) || Store.card(cur.id).box === 0;
@@ -703,7 +706,7 @@
       const inp = $('#vIn'); inp.focus();
       if (rev) { inp.placeholder = 'Le sens en français'; $('#vMic').hidden = true; Speech.speak(speakable(cur.tl)); }
       const peek = $('#vPeek');
-      if (peek) peek.onclick = () => { peek.parentElement.innerHTML = `<b>${esc(cur.tl)}</b> ${sayBtn(speakable(cur.tl))} <span class="muted">· répète-le, puis réponds</span>`; Speech.speak(speakable(cur.tl)); };
+      if (peek) peek.onclick = () => { const ex = usageOf(cur).examples[0]; peek.parentElement.innerHTML = `<b>${esc(cur.tl)}</b> ${sayBtn(speakable(cur.tl))} <span class="muted">· répète-le, puis réponds</span>${ex ? `<div class="usage peek">${exLine(ex)}</div>` : ''}`; Speech.speak(speakable(cur.tl)); };
       micFor($('#vMic'), inp, { onDone: () => check(), autoSend: true });
       $('#vCheck').onclick = () => check();
       $('#vSkip').onclick = () => { inp.value = ''; check(true); };
@@ -712,7 +715,8 @@
     function check(skip) {
       if (answered) return next();
       answered = true;
-      const res = skip ? 'wrong' : compare($('#vIn').value, rev ? frAnswers(cur) : [cur.tl, ...cur.syn], { loose: true });
+      const given = skip ? '' : $('#vIn').value.trim();
+      const res = skip ? 'wrong' : compare(given, rev ? frAnswers(cur) : [cur.tl, ...cur.syn], { loose: true });
       const ok = res !== 'wrong';
       if (!(cur.id in firstTry)) {
         firstTry[cur.id] = ok;
@@ -730,8 +734,11 @@
         ${rev ? `<div class="syn">${esc(cur.fr)}</div>` : ''}
         ${cur.note ? `<div class="syn">${esc(cur.note)}</div>` : ''}
         ${cur.syn.length ? `<div class="syn">Pour varier : ${cur.syn.map(s => `<b>${esc(s)}</b>`).join(', ')}</div>` : ''}
+        ${usageBlock(cur)}
         ${!ok ? '<p class="muted small" style="margin-top:10px">Répète la réponse deux fois à voix haute avant de continuer.</p>' : ''}
-        <div class="row">${!ok && !skip ? '<button class="btn quiet small" id="vOverride">J’avais bon</button>' : ''}<button class="btn" id="vNext">Suivant ${icon('arrow')}</button></div></div>`;
+        <div class="row">${sheetBtn(cur)}${askBtn(rev
+          ? { kind: `vocabulary, translate from ${L.ai.target} into French`, prompt: cur.tl, expected: frAnswers(cur), answer: given, ok, note: cur.note }
+          : { kind: 'vocabulary, translate from French', prompt: cur.fr, expected: [cur.tl, ...cur.syn], answer: given, ok, note: cur.note, say: speakable(cur.tl) })}${!ok && !skip ? '<button class="btn quiet small" id="vOverride">J’avais bon</button>' : ''}<button class="btn" id="vNext">Suivant ${icon('arrow')}</button></div></div>`;
       Speech.speak(speakable(cur.tl));
       $('#vNext').onclick = next;
       const ov = $('#vOverride');
@@ -821,7 +828,7 @@
     function check() {
       if (answered) return;
       answered = true;
-      const w = words[i], res = compare($('#dIn').value, [w.tl], { loose: true }), ok = res !== 'wrong';
+      const w = words[i], given = $('#dIn').value.trim(), res = compare(given, [w.tl], { loose: true }), ok = res !== 'wrong';
       if (ok) score++;
       feel(ok, box);
       Store.recordTopic('vocabulario', ok, 0.02);
@@ -829,7 +836,7 @@
       $('#dRes').innerHTML = `<div class="feedback"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${label}</span>
         <div class="solution">${esc(w.tl)} ${sayBtn(speakable(w.tl))}</div><div class="syn">${esc(w.fr)}</div>
         ${ok ? '' : '<p class="muted small" style="margin-top:10px">Réécoute en lisant la solution, puis répète-la à voix haute.</p>'}
-        <div class="row"><button class="btn" id="dNext">Suivant ${icon('arrow')}</button></div></div>`;
+        <div class="row">${askBtn({ kind: 'dictation: write the word you hear', prompt: w.fr, expected: [w.tl], answer: given, ok, say: speakable(w.tl) })}<button class="btn" id="dNext">Suivant ${icon('arrow')}</button></div></div>`;
       if (!ok) Speech.speak(speakable(w.tl));
       $('#dNext').onclick = () => { i++; show(); };
       $('#dNext').focus();
@@ -878,7 +885,9 @@
       Store.recordTopic('vocabulario', ok, 0.03);
       $('#sRes').innerHTML = `<div class="feedback"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${ok ? 'Bien vu' : same ? 'C’est le même mot' : 'Les équivalents'}</span>
         <div class="syn" style="font-size:1.15rem;margin-top:10px">${w.syn.map(s => `<b>${esc(s)}</b> ${sayBtn(speakable(s))}`).join(' &nbsp; ')}</div>
-        <div class="row"><button class="btn" id="sNext">Suivant ${icon('arrow')}</button></div></div>`;
+        ${!ok && val.trim() && !same ? `<p class="small muted">Ta réponse : ${esc(val.trim())}</p>` : ''}
+        ${usageBlock(w)}
+        <div class="row">${sheetBtn(w)}${askBtn({ kind: 'synonyms: give another word or expression with the same meaning; explain the nuances between the synonyms', prompt: `${w.tl} (${w.fr})`, expected: w.syn, answer: val.trim(), ok, say: speakable(w.syn[0]) })}<button class="btn" id="sNext">Suivant ${icon('arrow')}</button></div></div>`;
       $('#sNext').onclick = () => { i++; show(); };
       $('#sNext').focus();
     }
@@ -897,7 +906,7 @@
           ${t ? `<input type="checkbox" data-theme="${id}" ${themes.includes(id) ? 'checked' : ''} title="Inclure dans les révisions">` : ''}
           <span class="name">${esc(themeLabel(id))} ${t && t.course ? '<span class="tag">Cours</span>' : ''}</span>
           <span class="muted small">${s.learned} / ${words.length}</span><span class="meter high"><i style="width:${s.learned / words.length * 100}%"></i></span></summary>
-          <table class="words">${words.map(w => `<tr><td>${sayBtn(speakable(w.tl))} <b>${esc(w.tl)}</b></td><td>${esc(w.fr)}</td><td class="muted">${esc(w.syn.join(', '))}</td></tr>`).join('')}</table></details>`;
+          <table class="words">${words.map(w => `<tr class="w-row" data-sheet="${esc(w.id)}" title="Voir la fiche du mot"><td>${sayBtn(speakable(w.tl))} <b>${esc(w.tl)}</b></td><td>${esc(w.fr)}</td><td class="muted">${esc(w.syn.join(', '))}</td></tr>`).join('')}</table></details>`;
     }).join('')}</div>`;
     $$('[data-theme]').forEach(cb => {
       cb.onclick = e => e.stopPropagation();
@@ -970,7 +979,7 @@
       const rule = Conj.RULES && Conj.RULES[it.tense];
       if (!rule) return '';
       const table = Conj.itemTable ? Conj.itemTable(it) : null;
-      const open = Store.conjTense(it.tense).n < 8 ? 'open' : '';
+      const open = L.autoHint && Store.conjTense(it.tense).n < 8 ? 'open' : '';
       return `<details class="help" ${open}><summary class="small">Aide : la règle${table ? ' et le modèle' : ''}</summary><p class="small">${esc(rule)}</p>
         ${table && it.tense !== 'vraag' ? `<table class="small">${table.rows.filter(r => !r[2]).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>` : ''}</details>`;
     }
@@ -992,8 +1001,9 @@
         <div class="solution">${esc(full)} ${sayBtn(it.say || full)}</div>
         ${it.kind === 'context' ? `<p class="small">Temps attendu : <b>${esc(Conj.NAMES[it.tense])}</b>${it.a.length > 1 ? ` (ou <i>${esc(it.a[1])}</i>)` : ''}.${wrongT ? ` Tu as utilisé : ${esc(Conj.NAMES[wrongT] || wrongT)}. Le repère temporel indique un autre temps.` : ''}</p>` : ''}
         ${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}
+        ${ruleBlock(it.tense, ok)}
         ${table ? `<details ${ok ? '' : 'open'}><summary class="small">${esc(table.title)}</summary><table>${table.rows.map(r => `<tr class="${r[2] ? 'hl' : ''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></details>` : ''}
-        <div class="row"><button class="btn" id="cNext">Suivant ${icon('arrow')}</button></div></div>`;
+        <div class="row">${Conj.TOPIC[it.tense] ? ficheBtn(Conj.TOPIC[it.tense], 'Fiche : ' + GRAMMAR.TOPICS[Conj.TOPIC[it.tense]]?.label) : ''}${askBtn({ kind: `verb conjugation, ${Conj.NAMES[it.tense] || it.tense}`, prompt: it.prompt || full, hint: [it.verb, it.sub].filter(Boolean).join(', '), expected: it.a, answer: val.trim(), ok, note: it.note, say: it.say || full })}<button class="btn" id="cNext">Suivant ${icon('arrow')}</button></div></div>`;
       if (!ok) Speech.speak(it.say || full);
       $('#cNext').onclick = () => { i++; show(); };
       $('#cNext').focus();
@@ -1180,6 +1190,16 @@
   }
 
   // Message de fin de série : viser 70 à 85 % de réussite
+  // Règle du temps (forme et emploi) : ouverte quand la réponse est fausse
+  const ruleBlock = (tense, ok) => { const r = tense && Conj.RULES && Conj.RULES[tense]; return r ? `<details class="rule" ${ok ? '' : 'open'}><summary class="small">La règle : ${esc(Conj.NAMES[tense] || tense)}</summary><p class="small">${esc(r)}</p></details>` : ''; };
+  // Bouton qui ouvre la fiche d'un point de grammaire dans une fenêtre
+  const ficheBtn = (id, label = 'Revoir la fiche') => GRAMMAR.TOPICS[id] ? `<button class="btn quiet small" data-fiche="${esc(id)}">${icon('grammar')} ${esc(label)}</button>` : '';
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-fiche]'); if (!b) return;
+    const id = b.dataset.fiche, t = GRAMMAR.TOPICS[id]; if (!t) return;
+    modal(`<span class="eyebrow">Fiche</span><h2 style="margin-right:40px">${esc(t.label)}</h2><div class="fiche" style="margin-top:16px">${t.fiche}</div><div class="row"><a class="btn quiet" href="#grammar/${esc(id)}" data-close>Ouvrir la page du point ${icon('arrow')}</a></div>`);
+  });
+
   function scoreMsg(score, total, low) {
     const r = score / Math.max(1, total);
     return r >= 0.8 ? 'Très bien. Passe maintenant à l’oral pour l’utiliser en situation.' : r >= 0.5 ? 'C’est en bonne voie. Une série de plus pour consolider.' : low;
@@ -1264,10 +1284,10 @@
         <div class="solution" style="font-size:1.2rem">${esc(full)} ${it.noSay || /→/.test(it.q) ? '' : sayBtn(full)}</div>
         ${it.kind === 'order' && !ok && val ? `<p class="small muted">Ta phrase : ${esc(val)}</p>` : ''}
         ${it.a.length > 1 ? `<p class="small muted">Aussi accepté : ${it.a.filter(x => x !== (it.kind === 'order' ? full : shown)).map(esc).join(', ')}</p>` : ''}
-        ${it.expl ? `<p class="small">${esc(it.expl)}</p>` : ''}
+        ${it.expl ? `<p class="small">${esc(it.expl)}</p>` : ruleBlock(it.tense, ok)}
         ${table ? `<details ${ok ? '' : 'open'}><summary class="small">${esc(table.title)}</summary><table>${table.rows.map(r => `<tr class="${r[2] ? 'hl' : ''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></details>` : ''}
         ${ok ? '' : '<p class="muted small" style="margin-top:10px">Répète la phrase complète à voix haute avant de continuer.</p>'}
-        <div class="row"><button class="btn" id="gNext">Suivant ${icon('arrow')}</button></div></div>`;
+        <div class="row">${ficheBtn(id)}${askBtn({ kind: `grammar exercise, topic: ${GRAMMAR.TOPICS[id].label}`, prompt: it.q, hint: it.hint || GRAMMAR.TOPICS[id].hint, expected: it.kind === 'order' ? it.a : it.a.map(x => it.q.includes('___') && !it.q.includes('\n') ? it.q.replace('___', x) : x), answer: val ? String(val).trim() : '', ok, note: it.expl, say: it.noSay || /→/.test(it.q) ? '' : full })}<button class="btn" id="gNext">Suivant ${icon('arrow')}</button></div></div>`;
       if (!ok && !it.noSay && !/→/.test(it.q)) Speech.speak(full);
       $('#gNext', box).onclick = () => { i++; show(); };
       $('#gNext', box).focus();
@@ -1388,7 +1408,7 @@
     const goSearch = () => {
       const q = $('#bIn', root).value.trim(); if (!q) return;
       const res = localLookup(q);
-      $('#bOut', root).innerHTML = `${res.length ? `<table style="margin-top:18px">${res.map(w => `<tr><td>${sayBtn(speakable(w.tl))} <b>${esc(w.tl)}</b></td><td>${esc(w.fr)}</td><td class="muted">${esc(w.syn.join(', '))}</td></tr>`).join('')}</table>` : '<p class="muted" style="margin-top:16px">Rien dans le dictionnaire de l’app.</p>'}
+      $('#bOut', root).innerHTML = `${res.length ? `<table style="margin-top:18px">${res.map(w => `<tr class="w-row" data-sheet="${esc(w.id)}" title="Voir la fiche du mot"><td>${sayBtn(speakable(w.tl))} <b>${esc(w.tl)}</b></td><td>${esc(w.fr)}</td><td class="muted">${esc(w.syn.join(', '))}</td></tr>`).join('')}</table>` : '<p class="muted" style="margin-top:16px">Rien dans le dictionnaire de l’app.</p>'}
         ${AI.hasKey() ? '<button class="btn ghost small" id="bAI">Demander à l’IA</button><div id="bAIOut"></div>' : ''}`;
       const b = $('#bAI', root);
       if (b) b.onclick = async () => {
@@ -1411,6 +1431,348 @@
     $('#bIn', root).focus();
   }
   $('#fabBouee').onclick = () => { const box = modal('<div id="mb"></div>'); boueeUI($('#mb', box)); };
+
+  // =====================================================================
+  // APPROFONDIR : l'IA explique une réponse d'exercice, puis répond aux questions
+  // =====================================================================
+  // Contextes des boutons affichés (plusieurs peuvent coexister : exercice en dessous, fiche dans la fenêtre)
+  const askCtxs = new Map(); let askN = 0;
+  // Bouton à placer dans un retour d'exercice. Toujours visible : sans clé IA, il explique comment l'activer.
+  function askBtn(ctx) {
+    askCtxs.set(++askN, ctx);
+    if (askCtxs.size > 40) askCtxs.delete(askCtxs.keys().next().value);
+    return `<button class="btn quiet small" data-ask="${askN}">${icon('bulb')} Approfondir avec l’IA</button>`;
+  }
+  // Texte de l'IA : échappé, mots de la langue cible entre astérisques mis en gras et cliquables pour l'écoute
+  const aiText = t => esc(t).replace(/\*([^*\n]+)\*/g, (m, w) => `<b class="tl-say" data-say="${w}">${w}</b>`).replace(/\n+/g, '<br>');
+  function askUI(ctx) {
+    if (!AI.hasKey()) {
+      modal(`<span class="eyebrow">Approfondir avec l’IA</span><h2 style="margin-right:40px">L’IA n’est pas encore activée sur cet appareil</h2>
+        <p style="margin-top:12px">Pour poser tes questions sur une réponse (le sens d’un mot, quand l’utiliser, pourquoi ta réponse ne convient pas), l’app a besoin d’une clé Gemini. Elle est gratuite et se crée en deux minutes.</p>
+        <p class="muted small">Si ta clé est déjà enregistrée sur ton ordinateur : dans Réglages, sur l’ordinateur, affiche le QR code de configuration et scanne-le avec ce téléphone. La clé vaut pour tes trois apps de langues.</p>
+        <div class="row"><a class="btn" href="#settings" data-close>Ouvrir les réglages ${icon('arrow')}</a></div>`);
+      return;
+    }
+    const box = modal(`<span class="eyebrow">Approfondir avec l’IA</span><h2 style="margin-right:40px">${esc(ctx.prompt)}</h2>
+      <div class="ask-recap small">
+        <div><span class="muted">${ctx.study ? 'Mot' : 'Réponse attendue'}</span> <b>${esc(ctx.expected[0])}</b> ${ctx.say ? sayBtn(ctx.say) : ''}</div>
+        ${ctx.study ? `<div><span class="muted">Sens</span> ${esc(ctx.note)}</div>` : `<div><span class="muted">Ta réponse</span> ${ctx.answer ? esc(ctx.answer) : '<i class="muted">aucune</i>'}</div>`}
+      </div>
+      <div class="chat ask-log" id="aLog"></div>
+      <div class="answer-row"><input id="aIn" autocomplete="off" placeholder="Pose une autre question (contexte, nuance, exemple…)"><button class="btn" id="aGo">Envoyer</button></div>
+      <p class="muted small">Chaque question compte une requête IA. Clique sur un mot en gras pour l’entendre.</p>`);
+    const log = $('#aLog', box), inp = $('#aIn', box), go = $('#aGo', box);
+    const history = [];
+    const add = (who, html) => { log.insertAdjacentHTML('beforeend', `<div class="msg ${who}"><div class="bubble">${html}</div></div>`); return log.lastElementChild; };
+    async function ask(text, shown) {
+      if (shown) add('me', esc(shown));
+      history.push({ role: 'user', content: text });
+      const wait = add('ai', '<span class="thinking">L’IA réfléchit…</span>');
+      go.disabled = true;
+      try {
+        const r = await AI.explain(ctx, history);
+        history.push({ role: 'assistant', content: r });
+        $('.bubble', wait).innerHTML = aiText(r);
+      } catch (e) {
+        history.pop();
+        $('.bubble', wait).innerHTML = `<span class="err">${esc(e.message)}</span>`;
+      }
+      go.disabled = false;
+    }
+    const send = () => { const q = inp.value.trim(); if (!q || go.disabled) return; inp.value = ''; ask(q, q); };
+    go.onclick = send;
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); send(); } };
+    inp.focus();
+    ask(ctx.study ? 'Explique-moi comment utiliser ce mot.' : 'Explique-moi cette réponse.');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); const c = b && askCtxs.get(+b.dataset.ask); if (c) askUI(c); });
+  // =====================================================================
+  // USAGE DES MOTS : exemples en contexte, fiche du mot, phrases à compléter, réemploi
+  // Un mot ne s'apprend pas seul : on le voit dans une phrase, on le replace, puis on l'utilise soi-même.
+  // =====================================================================
+  const str = v => typeof v === 'string' ? v : '';
+  // Dans une phrase d'exemple, le mot travaillé est entre *astérisques* (forme exacte de la phrase)
+  const spanOf = s => { const m = /\*([^*]+)\*/.exec(str(s)); return m ? m[1].trim() : ''; };
+  const plain = s => str(s).replace(/\*/g, '');
+  const boldSpan = s => esc(s).replace(/\*([^*]+)\*/g, '<b class="hl-word">$1</b>');
+  const cleanSheet = r => ({
+    construction: str(r.construction), meaning: str(r.meaning), register: str(r.register), pitfall: str(r.pitfall),
+    examples: (Array.isArray(r.examples) ? r.examples : []).filter(x => x && typeof x.tl === 'string').slice(0, 3).map(x => ({ tl: x.tl, fr: str(x.fr) })),
+    collocations: (Array.isArray(r.collocations) ? r.collocations : []).filter(x => typeof x === 'string').slice(0, 5),
+  });
+  // Usage d'un mot : l'exemple écrit dans l'app (data/usage.js), puis la fiche complétée par l'IA si elle existe
+  function usageOf(w) {
+    const u = (window.USAGE && USAGE[w.id]) || null;
+    const raw = Store.state.wordInfo[w.id];
+    const ai = raw && typeof raw === 'object' ? cleanSheet(raw) : null;
+    const examples = [];
+    if (u && u.ex) examples.push({ tl: u.ex, fr: u.fr, own: true });
+    if (ai) ai.examples.forEach(x => { if (!examples.some(e => plain(e.tl) === plain(x.tl))) examples.push(x); });
+    return { examples, note: u ? str(u.note) : '', ai };
+  }
+  const mineOf = w => { const m = Store.state.mine[w.id]; return m && Array.isArray(m.list) ? m.list.filter(x => x && typeof x.s === 'string') : []; };
+  const wordById = id => allWords().find(w => w.id === id);
+  const sheetBtn = w => `<button class="btn quiet small" data-sheet="${esc(w.id)}">${icon('words')} Fiche du mot</button>`;
+  const exLine = e => `<div class="ex">${boldSpan(e.tl)} ${sayBtn(plain(e.tl))}${e.fr ? `<span class="ex-fr">${esc(e.fr)}</span>` : ''}</div>`;
+
+  // Bloc « en contexte » sous la solution d'un exercice : un exemple, le conseil d'emploi, ta propre phrase
+  function usageBlock(w) {
+    const u = usageOf(w), mine = mineOf(w).filter(x => x.ok);
+    const constr = u.ai && u.ai.construction;
+    if (!u.examples.length && !u.note && !mine.length && !constr) return '';
+    return `<div class="usage">
+      ${constr ? `<div class="u-row"><span class="eyebrow">Construction</span><b>${esc(constr)}</b></div>` : ''}
+      ${u.examples.length ? `<div class="u-row"><span class="eyebrow">En contexte</span>${exLine(u.examples[0])}</div>` : ''}
+      ${u.note ? `<p class="u-note">${icon('bulb')} <span>${esc(u.note)}</span></p>` : ''}
+      ${mine.length ? `<div class="u-row"><span class="eyebrow">Ta phrase</span><div class="ex">${esc(mine[0].s)} ${sayBtn(mine[0].s)}</div></div>` : ''}
+    </div>`;
+  }
+
+  // Fiche complète d'un mot : sens, construction, exemples, pièges, tes phrases, état de la mémoire
+  const pendingSheets = new Set();
+  function wordSheet(w) {
+    const box = modal('<div id="ws" class="ws"></div>');
+    const sec = (title, html) => `<section><span class="eyebrow">${title}</span><div>${html}</div></section>`;
+    const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    const render = (err = '') => {
+      const root = $('#ws', box);
+      if (!root) return; // la fenêtre a été remplacée entre-temps
+      const u = usageOf(w), ai = u.ai, c = Store.card(w.id), mine = mineOf(w);
+      const mem = !c || c.box === 0 ? 'Pas encore dans tes révisions.'
+        : `${c.box >= 3 ? 'Acquis' : 'En cours d’apprentissage'} · prochaine révision ${c.due <= Store.today() ? 'aujourd’hui' : 'le ' + fmt(c.due)}${c.lapses ? ` · oublié ${c.lapses} fois` : ''}.`;
+      const loading = pendingSheets.has(w.id);
+      root.innerHTML = `<span class="eyebrow">${esc(themeLabel(w.theme))}</span>
+        <h2 class="ws-word">${esc(w.tl)} ${sayBtn(speakable(w.tl))}</h2>
+        <p class="ws-fr">${esc(w.fr)}</p>
+        ${w.syn.length ? `<p class="syn">Pour varier : ${w.syn.map(s => `<b>${esc(s)}</b> ${sayBtn(speakable(s))}`).join(' ')}</p>` : ''}
+        <div class="ws-body">
+          ${ai && ai.meaning ? sec('Sens et nuance', esc(ai.meaning)) : ''}
+          ${ai && ai.construction ? sec('Construction', `<b>${esc(ai.construction)}</b>`) : ''}
+          ${u.examples.length ? sec('En contexte', u.examples.map(exLine).join('')) : ''}
+          ${u.note ? sec('Bon à savoir', esc(u.note)) : ''}
+          ${ai && ai.pitfall ? sec('Piège à éviter', esc(ai.pitfall)) : ''}
+          ${ai && ai.collocations.length ? sec('Souvent avec', ai.collocations.map(x => `<span class="chip">${esc(x)}</span>`).join(' ')) : ''}
+          ${ai && ai.register ? sec('Registre', esc(ai.register)) : ''}
+          ${mine.length ? sec('Tes phrases', mine.map(m => `<div class="ex">${esc(m.s)} ${sayBtn(m.s)} <span class="small ${m.ok ? 'ok-mark' : 'muted'}">${m.ok ? icon('check') + ' corrigée' : 'non vérifiée'}</span></div>`).join('')) : ''}
+          ${loading ? '<p class="thinking">L’IA complète la fiche : construction, nuances, pièges et exemples…</p>' : ''}
+          ${err ? `<p class="err">${esc(err)}</p>` : ''}
+        </div>
+        <p class="muted small">${mem}</p>
+        <div class="row">${askBtn({ study: true, kind: 'word study', prompt: w.tl, expected: [w.tl], answer: '', ok: true, note: w.fr, say: speakable(w.tl) })}
+          ${!AI.hasKey() ? '' : ai ? '<button class="link small" id="wsRedo">Refaire la fiche avec l’IA</button>' : !loading ? '<button class="btn small" id="wsAI">Compléter avec l’IA</button>' : ''}</div>
+        ${AI.hasKey() ? '' : '<p class="muted small">Avec une clé IA (Réglages), la fiche se complète : construction, nuances, pièges et deux exemples.</p>'}`;
+      const go = async () => {
+        pendingSheets.add(w.id); render();
+        let e2 = '';
+        try { Store.setWordInfo(w.id, cleanSheet(await AI.wordSheet(w))); }
+        catch (e) { e2 = e.message; }
+        pendingSheets.delete(w.id);
+        if (box.isConnected && $('#ws', box) === root) render(e2);
+      };
+      const b = $('#wsAI', root) || $('#wsRedo', root);
+      if (b) b.onclick = go;
+      return go;
+    };
+    const go = render();
+    // Fiche ouverte sans contenu IA : on la complète tout de suite (1 requête, gardée ensuite)
+    if (AI.hasKey() && !usageOf(w).ai && !pendingSheets.has(w.id)) go();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-sheet]');
+    if (!b || e.target.closest('[data-say]')) return;
+    const w = wordById(b.dataset.sheet);
+    if (w) wordSheet(w);
+  });
+
+  // ---------- Phrases à compléter : le mot dans une vraie phrase ----------
+  function clozeItems(n = 10) {
+    const themes = activeThemes();
+    const seen = [], fresh = [];
+    for (const w of allWords()) {
+      const its = usageOf(w).examples.filter(e => (str(e.tl).match(/\*/g) || []).length === 2 && spanOf(e.tl));
+      if (!its.length) continue;
+      const c = Store.card(w.id), it = { w, e: pick(its), ans: '' };
+      it.ans = spanOf(it.e.tl);
+      if (c && c.box > 0) seen.push({ it, sc: (c.lapses || 0) * 2 + (c.box <= 2 ? 2 : 0) + Math.random() * 3 });
+      else if (themes.includes(w.theme)) fresh.push(it);
+    }
+    // Les mots déjà vus et fragiles d'abord, complétés par des mots des thèmes actifs
+    seen.sort((a, b) => b.sc - a.sc);
+    const out = seen.slice(0, n).map(x => x.it);
+    return shuffle([...out, ...shuffle(fresh).slice(0, n - out.length)]);
+  }
+
+  function clozeTrainer(box) {
+    const items = clozeItems(10);
+    let i = 0, score = 0, answered = false;
+    if (!items.length) {
+      box.innerHTML = `<div class="done-box trainer"><span class="eyebrow">En contexte</span><h2>Pas encore de phrases</h2><p class="muted" style="margin-top:12px">Révise quelques mots ou active des <a class="link" href="#words/themes">thèmes</a> : leurs phrases d’exemple apparaîtront ici.</p></div>`;
+      return;
+    }
+    function show() {
+      if (currentListener) currentListener.stop();
+      answered = false;
+      if (i >= items.length) {
+        endSfx(score, items.length); Store.day().exercises++; Store.save();
+        box.innerHTML = `<div class="done-box trainer"><span class="eyebrow">Résultat</span><div class="score">${score}<span class="muted" style="font-size:1.4rem"> / ${items.length}</span></div>
+          <p class="muted" style="margin-top:14px">${scoreMsg(score, items.length, 'Ouvre la fiche des mots ratés : l’exemple et le conseil d’emploi t’aideront à les replacer.')}</p>
+          <div class="row"><button class="btn" id="xAgain">Nouvelle série</button><a class="btn quiet" href="#words/context/reuse">Les utiliser dans mes phrases ${icon('arrow')}</a></div></div>`;
+        $('#xAgain').onclick = () => clozeTrainer(box);
+        return;
+      }
+      const it = items[i];
+      const sent = esc(it.e.tl).replace(/\*([^*]+)\*/, '<span class="blank">_____</span>');
+      const adapt = compare(it.ans, [it.w.tl]) === 'wrong';
+      box.innerHTML = `<div class="trainer"><div class="meta"><span>${esc(themeLabel(it.w.theme))}</span><div class="meter"><i style="width:${i / items.length * 100}%"></i></div><span>${i + 1} / ${items.length}</span></div>
+        <span class="eyebrow">Complète la phrase</span>
+        <div class="prompt ctx">${sent}</div>
+        <div class="prompt-sub">Le mot qui veut dire <b>« ${esc(it.w.fr)} »</b>${adapt ? `, à adapter à la phrase (base : <i>${esc(it.w.tl)}</i>)` : ''}.
+          <span class="ctx-tr">${esc(it.e.fr)}</span></div>
+        <div class="answer-row"><button class="mic" id="xMic"></button><input id="xIn" autocomplete="off" placeholder="Dis-le ou écris-le"><button class="btn" id="xCheck">Vérifier</button></div>
+        <div class="row"><button class="link small" id="xSkip">Je ne sais pas</button></div><div id="xRes"></div></div>`;
+      const inp = $('#xIn'); inp.focus();
+      micFor($('#xMic'), inp, { onDone: () => check(), autoSend: true });
+      $('#xCheck').onclick = () => check();
+      $('#xSkip').onclick = () => { inp.value = ''; check(); };
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); answered ? (i++, show()) : check(); } };
+    }
+    function check() {
+      if (answered) return;
+      answered = true;
+      const it = items[i], given = $('#xIn').value.trim();
+      const accepted = compare(it.ans, [it.w.tl]) === 'wrong' ? [it.ans] : [it.ans, it.w.tl];
+      const res = given ? compare(given, accepted, { loose: true }) : 'wrong', ok = res !== 'wrong';
+      if (ok) score++;
+      feel(ok, box);
+      Store.recordTopic('vocabulario', ok, 0.03);
+      const full = plain(it.e.tl);
+      const label = { ok: 'Correct', accents: 'Correct, attention aux accents', typo: 'Presque : petite faute de frappe', wrong: 'Réponse' }[res];
+      const u = usageOf(it.w);
+      $('#xRes').innerHTML = `<div class="feedback"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${label}</span>
+        <div class="solution ctx-sol"><span>${boldSpan(it.e.tl)}</span> ${sayBtn(full)}</div>
+        <div class="syn">${esc(it.e.fr)}</div>
+        ${!ok && given ? `<p class="small muted">Ta réponse : ${esc(given)}</p>` : ''}
+        ${u.note ? `<div class="usage"><p class="u-note">${icon('bulb')} <span>${esc(u.note)}</span></p></div>` : ''}
+        ${!ok ? '<p class="muted small" style="margin-top:10px">Répète la phrase complète à voix haute avant de continuer.</p>' : ''}
+        <div class="row">${sheetBtn(it.w)}${askBtn({ kind: 'vocabulary in context: fill in the sentence with the right word in the right form', prompt: it.e.tl.replace(/\*([^*]+)\*/, '___'), hint: `${it.w.tl} (${it.w.fr})`, expected: [it.ans], answer: given, ok, note: u.note, say: full })}<button class="btn" id="xNext">Suivant ${icon('arrow')}</button></div></div>`;
+      Speech.speak(full);
+      $('#xNext').onclick = () => { i++; show(); };
+      $('#xNext').focus();
+    }
+    show();
+  }
+
+  // ---------- À toi : réemployer des mots dans ses propres phrases ----------
+  const STOP = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'de', 'del', 'a', 'al', 'en', 'con', 'por', 'para', 'se', 'the', 'an', 'to', 'of', 'in', 'on', 'for', 'het', 'een', 'te', 'van', 'op', 'met', 'zich', 'je', 'mijn']);
+  // Repère approximatif d'un mot dans le texte (radical des mots pleins), pour allumer la pastille
+  function usedIn(w, text) {
+    const toks = stripAccents(norm(text)).split(/[^a-z0-9ñçäëïöüß']+/).filter(Boolean);
+    const keys = stripAccents(norm(speakable(w.tl))).split(/[^a-z0-9ñçäëïöüß']+/).filter(k => k.length >= 3 && !STOP.has(k));
+    return keys.length > 0 && keys.some(k => { const r = k.slice(0, Math.max(3, Math.min(k.length - 2, 6))); return toks.some(t => t.startsWith(r)); });
+  }
+  function reuseWords(n = 3) {
+    const cand = allWords().filter(w => { const c = Store.card(w.id); return c && c.box > 0 && !/^¿?(c[oó]mo se|qu[eé] significa)/i.test(w.tl); });
+    if (!cand.length) return [];
+    const now = Date.now();
+    const sc = w => { const c = Store.card(w.id); return (c.lapses || 0) * 2 + (c.box <= 3 ? 2 : 0) + (now - (c.t || 0) < 3 * 86400000 ? 2 : 0) - (mineOf(w).some(x => x.ok) ? 3 : 0) + Math.random() * 2.5; };
+    const sorted = cand.map(w => ({ w, s: sc(w) })).sort((a, b) => b.s - a.s).map(x => x.w);
+    // Le premier mot donne le thème ; on complète avec des mots du même thème pour une situation cohérente
+    const first = sorted[0];
+    const same = sorted.filter(w => w !== first && w.theme === first.theme).slice(0, n - 1);
+    return [first, ...same, ...sorted.filter(w => w !== first && !same.includes(w))].slice(0, n);
+  }
+  function situationFor(words) {
+    const R = L.reuse || {};
+    const list = (words.length && R[words[0].theme]) || R._ || ['Raconte ta journée.'];
+    return pick(list);
+  }
+
+  function reuseTrainer(box) {
+    const words = reuseWords(3);
+    if (!words.length) {
+      box.innerHTML = `<div class="done-box trainer"><span class="eyebrow">À toi</span><h2>Révise d’abord quelques mots</h2><p class="muted" style="margin-top:12px">Ici, tu réutilises les mots que tu as déjà révisés. Commence par la <a class="link" href="#words">révision du jour</a>.</p></div>`;
+      return;
+    }
+    area = 'vocab';
+    const sit = situationFor(words);
+    box.innerHTML = `<div class="trainer reuse">
+      <span class="eyebrow">À toi</span><h2>Utilise ces ${words.length} mots</h2>
+      <div class="reuse-words">${words.map(w => `<div class="rw" data-w="${esc(w.id)}"><span class="rw-mark">${icon('check')}</span><div><b>${esc(w.tl)}</b> ${sayBtn(speakable(w.tl))}<span>${esc(w.fr)}</span></div><button class="link small" data-sheet="${esc(w.id)}">Fiche</button></div>`).join('')}</div>
+      <div class="situation"><span class="eyebrow">Situation</span><p>${esc(sit)}</p></div>
+      <p class="prompt-sub">Dis ou écris 2 ou 3 phrases qui répondent à la situation avec ces mots. Conjugue et accorde-les comme il faut : c’est le but.</p>
+      <div class="reuse-in"><button class="mic" id="rMic"></button><textarea id="rTxt" rows="4" placeholder="Tes phrases en ${esc(L.langNameFr)}"></textarea></div>
+      <div class="row"><button class="btn" id="rGo">${AI.hasKey() ? 'Faire corriger' : 'Comparer avec des exemples'}</button><button class="btn quiet small" id="rOther">D’autres mots</button></div>
+      <div id="rRes"></div></div>`;
+    const txt = $('#rTxt');
+    const mark = () => $$('.rw', box).forEach(el => el.classList.toggle('on', usedIn(wordById(el.dataset.w), txt.value)));
+    txt.addEventListener('input', mark);
+    micFor($('#rMic'), txt, { onDone: mark });
+    $('#rOther').onclick = () => reuseTrainer(box);
+    $('#rGo').onclick = async () => {
+      const text = txt.value.trim();
+      if (!text) { txt.focus(); return; }
+      const btn = $('#rGo'); btn.disabled = true;
+      if (!AI.hasKey()) return offlineCompare(text);
+      $('#rRes').innerHTML = '<p class="thinking" style="margin-top:16px">L’IA relit tes phrases…</p>';
+      try {
+        const r = await AI.reuseCheck(words, sit, text);
+        showReuse(r, text);
+      } catch (e) { $('#rRes').innerHTML = `<p class="err">${esc(e.message)}</p>`; btn.disabled = false; }
+    };
+    // Sans IA : des modèles pour se corriger soi-même
+    function offlineCompare(text) {
+      const sentences = text.split(/(?<=[.!?])\s+/);
+      $('#rRes').innerHTML = `<div class="feedback reuse-fb"><span class="eyebrow">Compare avec ces modèles</span>
+        ${words.map(w => { const u = usageOf(w); return `<div class="fix"><b>${esc(w.tl)}</b> ${usedIn(w, text) ? '<span class="ok-mark">' + icon('check') + ' utilisé</span>' : '<span class="muted small">pas repéré</span>'}${u.examples.length ? exLine(u.examples[0]) : ''}${u.note ? `<span class="why">${esc(u.note)}</span>` : ''}</div>`; }).join('')}
+        <p class="small muted">Vérifie la construction et l’accord dans tes phrases, puis garde-les : elles apparaîtront dans la fiche de chaque mot.</p>
+        <div class="row"><button class="btn" id="rKeep">Garder mes phrases</button><button class="btn quiet" id="rNext">D’autres mots ${icon('arrow')}</button></div></div>`;
+      $('#rKeep').onclick = e => {
+        words.forEach(w => { const s = sentences.find(x => usedIn(w, x)); if (s) Store.addMine(w.id, { s: s.trim(), ok: false, d: Store.today() }); });
+        Store.day().exercises++; Store.save();
+        e.target.textContent = 'Gardées'; e.target.disabled = true;
+      };
+      $('#rNext').onclick = () => reuseTrainer(box);
+    }
+    function showReuse(r, text) {
+      const list = Array.isArray(r.words) ? r.words : [];
+      const find = w => list.find(x => x && norm(str(x.word)) === norm(w.tl)) || list[words.indexOf(w)] || {};
+      let good = 0;
+      const rows = words.map(w => {
+        const x = find(w), used = !!x.used, ok = used && !!x.ok, sent = str(x.sentence);
+        if (ok) good++;
+        Store.recordTopic('vocabulario', ok, 0.05);
+        // Ta phrase (corrigée si besoin) rejoint la fiche du mot ; un mot mal employé revient dans la révision du jour
+        if (used && sent) Store.addMine(w.id, { s: sent, ok: true, d: Store.today() });
+        if (used && !ok) { const c = Store.card(w.id); if (c) { c.due = Store.today(); c.t = Date.now(); } }
+        return `<div class="fix"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${esc(w.tl)}</span>
+          ${sent ? `<div class="ex">${esc(sent)} ${sayBtn(sent)}</div>` : ''}<span class="why">${esc(str(x.comment) || (used ? '' : 'Mot pas encore utilisé.'))}</span></div>`;
+      }).join('');
+      Store.day().exercises++; Store.save();
+      feel(good === words.length, box);
+      const corrected = str(r.corrected);
+      $('#rRes').innerHTML = `<div class="feedback reuse-fb"><span class="verdict ${good === words.length ? 'good' : 'bad'}">${good} / ${words.length} mots bien employés</span>
+        ${rows}
+        ${corrected && norm(corrected) !== norm(text) ? `<div class="u-row"><span class="eyebrow">Ton texte corrigé</span><div class="ex big">${esc(corrected)} ${sayBtn(corrected)}</div></div>` : ''}
+        ${str(r.other) ? `<p class="small">${esc(r.other)}</p>` : ''}
+        ${str(r.praise) ? `<p class="small muted">${esc(r.praise)}</p>` : ''}
+        <p class="muted small">Lis le texte corrigé à voix haute. Tes phrases sont gardées dans la fiche de chaque mot${good < words.length ? ' ; les mots à revoir reviennent dans ta révision du jour' : ''}.</p>
+        <div class="row">${askBtn({ kind: 'free production: use given words in his own sentences', prompt: sit, hint: words.map(w => w.tl).join(', '), expected: [corrected || text], answer: text, ok: good === words.length, note: str(r.other) })}<button class="btn" id="rNext">D’autres mots ${icon('arrow')}</button></div></div>`;
+      if (corrected) Speech.speak(corrected);
+      $('#rGo').disabled = false; $('#rGo').textContent = 'Corriger à nouveau';
+      $('#rNext').onclick = () => reuseTrainer(box);
+    }
+  }
+
+  function contextTrainer(mode) {
+    area = 'vocab';
+    mode = mode === 'reuse' ? 'reuse' : 'cloze';
+    view.innerHTML = head('Vocabulaire', esc(N.words), 'Un mot s’apprend dans une phrase. Replace-le dans des phrases réelles, puis utilise-le dans les tiennes : c’est ce qui le rend disponible quand tu parles.') + vocabTabs('context') + `
+      <div class="chips" style="justify-content:center"><a class="chip ${mode === 'cloze' ? 'on' : ''}" href="#words/context/cloze" style="text-decoration:none">Phrases à compléter</a><a class="chip ${mode === 'reuse' ? 'on' : ''}" href="#words/context/reuse" style="text-decoration:none">À toi de les utiliser</a></div>
+      <div id="ctxBox"></div>`;
+    const box = $('#ctxBox');
+    mode === 'reuse' ? reuseTrainer(box) : clozeTrainer(box);
+  }
+
 
   // =====================================================================
   // PROGRESS

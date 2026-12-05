@@ -53,6 +53,8 @@
     s.cards = mergeMap(s.cards, sh.cards, 't');
     s.topics = mergeMap(s.topics, sh.topics, 'ts');
     s.conj = { tenses: mergeMap(s.conj.tenses, sh.conj && sh.conj.tenses, 'ts'), verbs: mergeMap(s.conj.verbs, sh.conj && sh.conj.verbs, 'ts') };
+    s.wordInfo = mergeMap(s.wordInfo, sh.wordInfo, 'ts');
+    s.mine = mergeMap(s.mine, sh.mine, 'ts');
     const ids = new Set(s.custom.map(c => c.id));
     (sh.custom || []).forEach(c => { if (!ids.has(c.id)) { s.custom.push(c); ids.add(c.id); } });
     const ekey = e => `${e.date}|${e.original}|${e.corrected}`;
@@ -83,7 +85,7 @@
     return {
       version: 1, updated: new Date().toISOString(), status,
       devices,
-      shared: { cards: state.cards, topics: state.topics, conj: state.conj, custom: state.custom, errors: state.errors, weakSelf: state.weakSelf, prefs, prefsTs: state.prefsTs || 0 },
+      shared: { cards: state.cards, topics: state.topics, conj: state.conj, custom: state.custom, wordInfo: state.wordInfo, mine: state.mine, errors: state.errors, weakSelf: state.weakSelf, prefs, prefsTs: state.prefsTs || 0 },
     };
   }
 
