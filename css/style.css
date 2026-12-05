@@ -846,3 +846,5 @@ tr.w-row { cursor: pointer; }
 .feedback details.rule { margin: 10px 0 4px; padding: 10px 14px; border-radius: 14px; background: var(--card); }
 .feedback details.rule summary { cursor: pointer; font-weight: 500; color: var(--ink-2); }
 .feedback details.rule p { margin: 8px 0 0; line-height: 1.55; }
+.tr-line { font-style: italic; color: var(--ink-2); margin: 0 0 8px; }
+.tr-line .link { font-style: normal; }

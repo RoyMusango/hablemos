@@ -999,6 +999,7 @@
       const full = it.full || (it.kind === 'context' ? it.prompt.replace('___', it.a[0]) : it.a[0]);
       $('#cRes').innerHTML = `<div class="feedback"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${ok ? (res === 'accents' ? 'Correct, attention aux accents' : 'Correct') : 'Réponse'}</span>
         <div class="solution">${esc(full)} ${sayBtn(it.say || full)}</div>
+        ${it.kind === 'context' ? trLine('', full) : ''}
         ${it.kind === 'context' ? `<p class="small">Temps attendu : <b>${esc(Conj.NAMES[it.tense])}</b>${it.a.length > 1 ? ` (ou <i>${esc(it.a[1])}</i>)` : ''}.${wrongT ? ` Tu as utilisé : ${esc(Conj.NAMES[wrongT] || wrongT)}. Le repère temporel indique un autre temps.` : ''}</p>` : ''}
         ${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}
         ${ruleBlock(it.tense, ok)}
@@ -1200,6 +1201,25 @@
     modal(`<span class="eyebrow">Fiche</span><h2 style="margin-right:40px">${esc(t.label)}</h2><div class="fiche" style="margin-top:16px">${t.fiche}</div><div class="row"><a class="btn quiet" href="#grammar/${esc(id)}" data-close>Ouvrir la page du point ${icon('arrow')}</a></div>`);
   });
 
+  // Traduction française de la phrase, montrée après la réponse : écrite dans l'app, sinon demandée à l'IA puis gardée
+  function trLine(fr, sentence) {
+    const cached = !fr && sentence && Store.state.tr && Store.state.tr[sentence];
+    if (fr || cached) return `<p class="tr-line">${esc(fr || cached)}</p>`;
+    return sentence ? `<p class="tr-line"><button class="link small" data-trq="${esc(sentence)}">Traduire la phrase</button></p>` : '';
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-trq]'); if (!b) return;
+    const s = b.dataset.trq, p = b.parentElement;
+    if (!AI.hasKey()) { askUI({}); return; }
+    b.disabled = true; b.textContent = 'Traduction…';
+    try {
+      const r = String(await AI.chat('Translate the sentence into natural French. Reply with the French translation only, nothing else.', [{ role: 'user', content: s }])).trim();
+      const tr = Store.state.tr = Store.state.tr || {};
+      tr[s] = r; const k = Object.keys(tr); if (k.length > 400) delete tr[k[0]];
+      Store.save(); p.textContent = r;
+    } catch (err) { p.innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  });
+
   function scoreMsg(score, total, low) {
     const r = score / Math.max(1, total);
     return r >= 0.8 ? 'Très bien. Passe maintenant à l’oral pour l’utiliser en situation.' : r >= 0.5 ? 'C’est en bonne voie. Une série de plus pour consolider.' : low;
@@ -1282,6 +1302,7 @@
       const table = it.verb && Conj.itemTable ? Conj.itemTable(it) : null;
       $('#gRes', box).innerHTML = `<div class="feedback"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${ok ? (res === 'accents' ? 'Correct, attention aux accents' : 'Correct') : 'Réponse'}</span>
         <div class="solution" style="font-size:1.2rem">${esc(full)} ${it.noSay || /→/.test(it.q) ? '' : sayBtn(full)}</div>
+        ${trLine(it.fr, /^(Courant|Début|Fin|À |Avec|Au |S’il|Question|Je vous)/.test(it.q) ? '' : it.kind === 'order' || /→|^Choisis/.test(it.q) || !it.q.includes('___') ? full : cleanQ(it.q.replace(/\n/g, ' ').replace('___', it.a[0])))}
         ${it.kind === 'order' && !ok && val ? `<p class="small muted">Ta phrase : ${esc(val)}</p>` : ''}
         ${it.a.length > 1 ? `<p class="small muted">Aussi accepté : ${it.a.filter(x => x !== (it.kind === 'order' ? full : shown)).map(esc).join(', ')}</p>` : ''}
         ${it.expl ? `<p class="small">${esc(it.expl)}</p>` : ruleBlock(it.tense, ok)}
