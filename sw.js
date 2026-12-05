@@ -1,7 +1,8 @@
 // Service worker : l'app reste utilisable sans réseau (vocabulaire, verbes, grammaire, prononciation).
 // Stratégie : on sert la copie en cache tout de suite et on la met à jour en arrière-plan.
+// Une nouvelle version télécharge ses fichiers sur le réseau (cache: 'reload'), jamais depuis le cache HTTP.
 // Le nom du cache inclut le chemin de l'app pour que les apps de langues ne se mélangent pas.
-const VERSION = 'v20261206-traductions';
+const VERSION = 'v20261206-maj';
 const CACHE = 'applangues' + self.location.pathname.replace(/sw\.js$/, '') + VERSION;
 const SHELL = [
   './', './index.html', './css/style.css', './css/theme.css', './manifest.webmanifest', './js/boot.js',
@@ -13,7 +14,7 @@ const SHELL = [
 const PREFIX = 'applangues' + self.location.pathname.replace(/sw\.js$/, '');
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -27,7 +28,9 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
   e.respondWith(caches.open(CACHE).then(async cache => {
     const cached = await cache.match(e.request, { ignoreSearch: true });
-    const network = fetch(e.request).then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; }).catch(() => cached);
+    // Copie fraîche : on revalide auprès du serveur au lieu de reprendre le cache HTTP du navigateur
+    const req = e.request.mode === 'navigate' ? e.request : new Request(e.request, { cache: 'no-cache' });
+    const network = fetch(req).then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; }).catch(() => cached);
     return cached || network;
   }));
 });

@@ -1996,5 +1996,22 @@
   go();
   Store.sync(true);
   if (Sync.enabled()) Sync.syncNow();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  // Mise à jour : sw.js est toujours relu sur le réseau, vérifié à chaque retour sur l'onglet ;
+  // quand une nouvelle version prend la main dans une page déjà ouverte, on propose de recharger.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const check = () => reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60000);
+    }).catch(() => { });
+    let updateShown = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || updateShown) return;
+      updateShown = true;
+      toast(`Une nouvelle version de l’app est prête. <button class="btn small" id="swReload" style="margin-left:10px">Recharger</button>`, 3600000);
+      const b = document.getElementById('swReload');
+      if (b) b.onclick = () => location.reload();
+    });
+  }
 })();
