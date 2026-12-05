@@ -848,3 +848,12 @@ tr.w-row { cursor: pointer; }
 .feedback details.rule p { margin: 8px 0 0; line-height: 1.55; }
 .tr-line { font-style: italic; color: var(--ink-2); margin: 0 0 8px; }
 .tr-line .link { font-style: normal; }
+
+/* Leçons animées dans la page des verbes */
+.topic.vl-card { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+#vlBox:not(:empty) { margin-bottom: 22px; }
+.vl-line { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--card); box-shadow: var(--hairline); color: var(--ink); font: 500 .92rem var(--font); cursor: pointer; text-align: left; transition: box-shadow .2s, color .2s; }
+.vl-line span:first-of-type { flex: 1; }
+.vl-line .i { color: var(--accent); width: 18px; height: 18px; }
+@media (hover: hover) { .vl-line:hover { box-shadow: 0 0 0 1px var(--accent); color: var(--accent); } }
+.lesson-modal { margin-top: 28px; }

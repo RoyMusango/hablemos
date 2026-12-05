@@ -244,19 +244,21 @@
   }
   window.addEventListener('hashchange', go);
   // Une fenêtre ouverte (fiche, IA, bouée) se ferme quand on change de page, par exemple avec le bouton retour
-  window.addEventListener('hashchange', () => { const m = document.getElementById('modal'); if (m) m.classList.add('hidden'); });
+  window.addEventListener('hashchange', () => { const m = document.getElementById('modal'); if (m && !m.classList.contains('hidden')) closeModal(); });
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) Speech.speak(b.dataset.say); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-rate]'); if (b) setSpeed(+b.dataset.rate); });
   $('#speedSel').onchange = e => setSpeed(+e.target.value);
   syncSpeed();
 
+  const stopModalLesson = () => { if (activeLesson && activeLesson.inModal) { activeLesson.stop(); activeLesson = null; } };
   function modal(html) {
+    stopModalLesson();
     $('#modalBox').innerHTML = `<button class="icon-btn close" data-close title="Fermer">${icon('x')}</button>` + html;
     $('#modal').classList.remove('hidden');
     return $('#modalBox');
   }
-  function closeModal() { $('#modal').classList.add('hidden'); }
+  function closeModal() { stopModalLesson(); $('#modal').classList.add('hidden'); }
 
   // Questions à choix : touches 1 à 9 pour répondre (la touche Entrée valide déjà « Suivant »)
   document.addEventListener('keydown', e => {
@@ -341,7 +343,6 @@
     const d = Store.dayAgg(), t = planTargets(), D = S().dailyMinutes;
     const total = Store.totalMin(Store.today());
     const req = d.requests, budget = S().dailyRequests;
-    const convAffordable = Math.max(0, Math.floor((budget - req) / 2.5));
     const weakT = Store.weakest(GRAMMAR.ORDER);
     const wt = weakestTense(), wth = weakestTheme();
     const trouble = Store.troubleVerbs().slice(0, 4);
@@ -403,7 +404,7 @@
         </div>
       </section>
       ${total < D && d.skip ? `<div class="notice">Rappels coupés pour aujourd’hui. <button class="link" id="unskip">Les réactiver</button></div>` : ''}
-      ${total >= D ? `<div class="notice done">Plus de rappel aujourd’hui pour le ${L.langNameFr}. Tu peux continuer si tu en as envie${AI.hasKey() ? ` : il te reste environ ${budget - req} requêtes IA, soit près de ${convAffordable} min de conversation.` : '.'}</div>` : ''}
+      ${total >= D ? `<div class="notice done">Plus de rappel aujourd’hui pour le ${L.langNameFr}. Tu peux continuer si tu en as envie.</div>` : ''}
       ${AI.hasKey() ? '' : `<div class="notice">La conversation avec l’IA n’est pas encore activée. <a class="link" href="#settings">Ajoute ta clé Gemini gratuite</a>, c’est l’affaire de deux minutes. En attendant, l’oral guidé fonctionne hors ligne.</div>`}
 
       <section class="section">
@@ -443,7 +444,7 @@
         <div class="scn-grid">${sugg.map(s => scnCard(s)).join('')}</div>
       </section>
 
-      <div class="footer-meta">${total < D && !d.skip ? '<button class="link" id="skipToday">Pas aujourd’hui : couper les rappels</button>' : ''}<span>Requêtes IA : ${req} / ${budget}</span><span>Temps au micro aujourd’hui : ${Math.round(d.speakSec / 60)} min</span><span>Voix : ${esc(Speech.status().msg)}</span></div>`;
+      <div class="footer-meta">${total < D && !d.skip ? '<button class="link" id="skipToday">Pas aujourd’hui : couper les rappels</button>' : ''}<span title="Compteur de cette app : le vrai quota gratuit est fixé par Google, selon le modèle choisi">Requêtes IA envoyées aujourd’hui : ${req}${req > budget ? ` (au-delà de ton repère de ${budget})` : ''}</span><span>Temps au micro aujourd’hui : ${Math.round(d.speakSec / 60)} min</span><span>Voix : ${esc(Speech.status().msg)}</span></div>`;
     const setSkip = v => { Store.day().skip = v; Store.save(); Store.sync(true); if (Sync.enabled()) Sync.syncNow(); go(); };
     const sk = $('#skipToday'); if (sk) sk.onclick = () => setSkip(true);
     const us = $('#unskip'); if (us) us.onclick = () => setSkip(false);
@@ -928,12 +929,60 @@
   }
 
   let verbMode = null; // null = intelligent, sinon liste de temps
-  routes.verbs = () => {
+
+  // ---------- Leçons animées des temps (celles des fiches de grammaire correspondantes) ----------
+  const tenseLessonId = t => { const id = Conj.TOPIC && Conj.TOPIC[t]; return id && GRAMMAR.TOPICS[id] ? id : null; };
+  // Un groupe par leçon : deux temps traités par la même leçon (past simple et present perfect) partagent une carte
+  function verbLessonGroups() {
+    const groups = [];
+    for (const t of Conj.TRAIN) {
+      const id = tenseLessonId(t); if (!id) continue;
+      const g = groups.find(x => x.id === id);
+      g ? g.tenses.push(t) : groups.push({ id, tenses: [t] });
+    }
+    return groups;
+  }
+  function verbLessonModal(tense) {
+    const id = tenseLessonId(tense); if (!id) return;
+    const box = modal('<div class="lesson-modal" id="lmBox"></div>');
+    startLesson(id, $('#lmBox', box), { inModal: true, endButtons: `<button class="btn" data-close>Reprendre l’entraînement ${icon('arrow')}</button>` });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-vlesson]'); if (b) verbLessonModal(b.dataset.vlesson); });
+
+  function verbLessons(sel) {
     area = 'gram';
+    const groups = verbLessonGroups();
+    const title = g => g.tenses.map(t => Conj.NAMES[t]).join(' et ');
+    view.innerHTML = head(esc(T.verbsEyebrow), esc(N.verbs), 'Une leçon animée par temps : les terminaisons s’assemblent sous tes yeux, chaque exemple est lu par une voix native, et quelques questions t’attendent en route. Ensuite, entraîne-toi sur ce temps.') + `
+      <div class="tabs"><a href="#verbs">Entraînement</a><a class="active" href="#verbs/lessons">Leçons animées</a><a href="#grammar/conjugator">${esc(T.conjugator)}</a></div>
+      <div id="vlBox"></div>
+      <div class="topic-grid">${groups.map(g => {
+      const seen = lessonSeen(g.id), ls = lessonFor(g.id), min = Math.max(1, Math.round(ls.scenes.length * 22 / 60));
+      const st = g.tenses.map(t => Store.conjTense(t)), n = st.reduce((a, x) => a + x.n, 0), p = pct(st.reduce((a, x) => a + x.score, 0) / st.length);
+      return `<button class="topic vl-card" data-vl="${g.id}"><div><span class="tag lesson ${seen ? 'seen' : ''}">${seen ? 'Leçon vue' : 'Leçon animée'} · ${min} min</span></div>
+        <h3>${esc(title(g))}</h3><p class="muted small">${esc(GRAMMAR.TOPICS[g.id].label)}</p>
+        <div class="meter ${n ? meterCls(p) : ''}"><i style="width:${n ? p : 0}%"></i></div><span class="stat">${n ? `${p} % · ${n} réponses` : 'Pas encore entraîné'}</span></button>`;
+    }).join('')}</div>`;
+    const box = $('#vlBox');
+    const play = id => {
+      const g = groups.find(x => x.id === id); if (!g) return;
+      startLesson(id, box, { endButtons: `<button class="btn" data-vtrain>M’entraîner sur ce temps ${icon('arrow')}</button><button class="btn quiet" data-vnext>Leçon suivante</button>` });
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      box.onclick = e => {
+        if (e.target.closest('[data-vtrain]')) { verbMode = g.tenses.slice(); location.hash = '#verbs'; }
+        if (e.target.closest('[data-vnext]')) play(groups[(groups.indexOf(g) + 1) % groups.length].id);
+      };
+    };
+    $$('[data-vl]').forEach(b => b.onclick = () => play(b.dataset.vl));
+    if (sel) play(sel);
+  }
+  routes.verbs = (tab, sub) => {
+    area = 'gram';
+    if (tab === 'lessons') return verbLessons(sub);
     const NQ = 12;
     let items = [], i = 0, score = 0, answered = false, run = 0;
     view.innerHTML = head(esc(T.verbsEyebrow), esc(N.verbs), esc(T.verbsLead)) + `
-      <div class="tabs"><a class="active" href="#verbs">Entraînement</a><a href="#grammar/conjugator">${esc(T.conjugator)}</a></div>
+      <div class="tabs"><a class="active" href="#verbs">Entraînement</a><a href="#verbs/lessons">Leçons animées</a><a href="#grammar/conjugator">${esc(T.conjugator)}</a></div>
       <div class="chips" id="vChips"></div>
       <div class="two-col"><div class="panel" id="vt"></div><div class="tense-side" id="vSide"></div></div>`;
     const tensesNow = () => verbMode && verbMode.length ? verbMode : Conj.TRAIN;
@@ -942,7 +991,8 @@
     }
     function side() {
       const trouble = Store.troubleVerbs().slice(0, 8);
-      $('#vSide').innerHTML = `<div class="panel surface"><span class="eyebrow">Maîtrise</span>${Conj.TRAIN.map(t => { const x = Store.conjTense(t), p = pct(x.score); return `<div class="t" style="margin-top:12px"><span>${esc(Conj.NAMES[t])}</span><span class="muted small" style="text-align:right">${x.n ? p + ' %' : '…'}</span><div class="meter ${x.n ? meterCls(p) : ''}"><i style="width:${x.n ? p : 0}%"></i></div></div>`; }).join('')}</div>
+      const vl = verbLessonGroups().filter(g => g.tenses.some(t => tensesNow().includes(t)));
+      $('#vSide').innerHTML = `${vl.length ? `<div class="panel surface"><span class="eyebrow">Leçons animées</span>${vl.map(g => `<button class="vl-line" data-vlesson="${g.tenses[0]}">${icon('play')}<span>${esc(g.tenses.map(t => Conj.NAMES[t]).join(' et '))}</span>${lessonSeen(g.id) ? '<span class="muted small">vue</span>' : ''}</button>`).join('')}</div>` : ''}<div class="panel surface"><span class="eyebrow">Maîtrise</span>${Conj.TRAIN.map(t => { const x = Store.conjTense(t), p = pct(x.score); return `<div class="t" style="margin-top:12px"><span>${esc(Conj.NAMES[t])}</span><span class="muted small" style="text-align:right">${x.n ? p + ' %' : '…'}</span><div class="meter ${x.n ? meterCls(p) : ''}"><i style="width:${x.n ? p : 0}%"></i></div></div>`; }).join('')}</div>
         <div class="panel surface"><span class="eyebrow">Verbes à revoir</span>${trouble.length ? trouble.map(v => `<a class="tag weak" href="#grammar/conjugator/${encodeURIComponent(v)}" style="text-decoration:none">${esc(v)}</a>`).join('') : '<p class="muted small">Aucun pour l’instant.</p>'}</div>`;
     }
     $('#vChips').onclick = e => {
@@ -1004,7 +1054,7 @@
         ${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}
         ${ruleBlock(it.tense, ok)}
         ${table ? `<details ${ok ? '' : 'open'}><summary class="small">${esc(table.title)}</summary><table>${table.rows.map(r => `<tr class="${r[2] ? 'hl' : ''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></details>` : ''}
-        <div class="row">${Conj.TOPIC[it.tense] ? ficheBtn(Conj.TOPIC[it.tense], 'Fiche : ' + GRAMMAR.TOPICS[Conj.TOPIC[it.tense]]?.label) : ''}${askBtn({ kind: `verb conjugation, ${Conj.NAMES[it.tense] || it.tense}`, prompt: it.prompt || full, hint: [it.verb, it.sub].filter(Boolean).join(', '), expected: it.a, answer: val.trim(), ok, note: it.note, say: it.say || full })}<button class="btn" id="cNext">Suivant ${icon('arrow')}</button></div></div>`;
+        <div class="row">${!ok && tenseLessonId(it.tense) ? `<button class="btn quiet small" data-vlesson="${it.tense}">${icon('play')} Leçon animée</button>` : ''}${Conj.TOPIC[it.tense] ? ficheBtn(Conj.TOPIC[it.tense], 'Fiche : ' + GRAMMAR.TOPICS[Conj.TOPIC[it.tense]]?.label) : ''}${askBtn({ kind: `verb conjugation, ${Conj.NAMES[it.tense] || it.tense}`, prompt: it.prompt || full, hint: [it.verb, it.sub].filter(Boolean).join(', '), expected: it.a, answer: val.trim(), ok, note: it.note, say: it.say || full })}<button class="btn" id="cNext">Suivant ${icon('arrow')}</button></div></div>`;
       if (!ok) Speech.speak(it.say || full);
       $('#cNext').onclick = () => { i++; show(); };
       $('#cNext').focus();
@@ -1166,16 +1216,18 @@
       <div><span class="eyebrow">Leçon animée · environ ${min} min${seen ? ' · déjà vue' : ''}</span><h3>${esc(ls.scenes[0].h || GRAMMAR.TOPICS[id].label)}</h3>
       <p>Regarde et écoute : chaque exemple est lu par une voix native, et quelques questions t’attendent en route.</p></div></div>`;
   }
-  function startLesson(id, box) {
+  function startLesson(id, box, opts = {}) {
+    if (activeLesson) { activeLesson.stop(); activeLesson = null; }
     const ls = lessonFor(id), t = GRAMMAR.TOPICS[id];
     const yt = ls.yt || `${t.label} ${L.langNameFr}`;
     activeLesson = Media.LessonPlayer(box, ls, {
       icon,
       onQuiz: ok => { Store.recordTopic(id, ok, 0.08); lastActivity = Date.now(); },
       onDone: r => { Store.state.lessons = Store.state.lessons || {}; Store.state.lessons[id] = { date: Store.today(), ok: r.ok, n: r.n }; Store.save(); },
-      endButtons: `<button class="btn" data-goex>Passer aux exercices ${icon('arrow')}</button><a class="btn quiet" href="https://www.youtube.com/results?search_query=${encodeURIComponent(yt)}" target="_blank" rel="noopener">Vidéos sur ce point</a>`,
+      endButtons: opts.endButtons || `<button class="btn" data-goex>Passer aux exercices ${icon('arrow')}</button><a class="btn quiet" href="https://www.youtube.com/results?search_query=${encodeURIComponent(yt)}" target="_blank" rel="noopener">Vidéos sur ce point</a>`,
     });
-    box.addEventListener('click', e => { if (e.target.closest('[data-goex]')) { const ex = $('#ex'); if (ex) { ex.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = $('input, button.btn', ex); if (f) f.focus({ preventScroll: true }); } } });
+    activeLesson.inModal = !!opts.inModal;
+    if (!opts.endButtons) box.addEventListener('click', e => { if (e.target.closest('[data-goex]')) { const ex = $('#ex'); if (ex) { ex.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = $('input, button.btn', ex); if (f) f.focus({ preventScroll: true }); } } });
     // Une leçon regardée compte comme du temps de grammaire
     const keep = setInterval(() => { if (!box.isConnected) return clearInterval(keep); if (!box.querySelector('.lesson.paused')) lastActivity = Date.now(); }, 20000);
   }
@@ -1900,8 +1952,8 @@
       </div>
       <div class="panel"><span class="eyebrow">Séance</span><h3 style="margin-bottom:18px">Rythme quotidien</h3>
         <label class="field"><span>Durée visée par jour (minutes)</span><input id="dMin" type="number" min="5" max="120" value="${s.dailyMinutes}"></label>
-        <label class="field"><span>Budget de requêtes IA par jour (pour cette langue)</span><input id="dReq" type="number" min="20" max="5000" value="${s.dailyRequests}"></label>
-        <p class="muted small">Une minute de conversation coûte environ 2 à 3 requêtes. Le quota gratuit de Gemini est partagé entre tes trois apps.</p>
+        <label class="field"><span>Repère personnel de requêtes IA par jour (pour cette langue)</span><input id="dReq" type="number" min="20" max="5000" value="${s.dailyRequests}"></label>
+        <p class="muted small">Ce repère n’est pas le quota de Google : l’app compte seulement les requêtes qu’elle envoie. Le vrai quota gratuit est fixé par Google, par modèle, et il change de temps en temps (il est visible sur aistudio.google.com). Quand un modèle est épuisé, l’app passe automatiquement à un autre. Une minute de conversation coûte environ 2 à 3 requêtes, et le quota est partagé entre tes trois apps.</p>
         <label class="field"><span>Nouveaux mots par jour</span><input id="nNew" type="number" min="0" max="50" value="${s.newPerDay}"></label>
         <label class="field"><span>Niveau de l’IA</span><select id="level">${L.levels.map(l => `<option>${l}</option>`).join('')}</select></label>
       </div>`;
