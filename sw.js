@@ -2,7 +2,7 @@
 // Stratégie : on sert la copie en cache tout de suite et on la met à jour en arrière-plan.
 // Une nouvelle version télécharge ses fichiers sur le réseau (cache: 'reload'), jamais depuis le cache HTTP.
 // Le nom du cache inclut le chemin de l'app pour que les apps de langues ne se mélangent pas.
-const VERSION = 'v20261206-lecons-verbes';
+const VERSION = 'v20261206-traductions-en-nl';
 const CACHE = 'applangues' + self.location.pathname.replace(/sw\.js$/, '') + VERSION;
 const SHELL = [
   './', './index.html', './css/style.css', './css/theme.css', './manifest.webmanifest', './js/boot.js',
